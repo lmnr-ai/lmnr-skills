@@ -1,12 +1,12 @@
 import { Composition } from 'remotion';
-import { EvalLaunch } from './EvalLaunch';
+import { AgentVersionsLaunch } from './AgentVersionsLaunch';
 import { FPS } from './lib/anim';
 import { durationS } from './timeline';
 
 export const RemotionRoot = () => (
   <Composition
-    id="EvalLaunch"
-    component={EvalLaunch}
+    id="AgentVersionsLaunch"
+    component={AgentVersionsLaunch}
     durationInFrames={Math.round(durationS() * FPS)}
     fps={FPS}
     width={1920}

@@ -5,108 +5,71 @@ import tuned from './timings.json';
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
  * Chapters:
- *   product  0 – 18.2   light UI "screen recording": cluster report → Fix → agent panel
- *   world   18.2 – 61.0   dark-grid visualization: sandboxes, production parity, PR
- *   evals   61.0 – 74.0     back to the UI: agent's PR message → eval runs page
- *   title   74.0 – 81.0     "Auto-evals" / "on Laminar"
+ *   product  0 – 17.0     the Agent versions page: agents, chart, versions; open v3's diff; dive into its dot
+ *   world   17.0 – 50.6   dot grid: agents from LLM calls → stable prompt = version → v1→v2→v3 → releases
+ *   payoff  50.6 – 66.4   the app again, as a window in the world: traffic, models + releases, the PR
+ *   title   66.4 – 73.4   "Agent Versions" / "on Laminar"
  */
 export const T = {
-  // ── Product: cluster report ───────────────────────────────
+  // ── Product: the page ─────────────────────────────────────
   introIn: 0.0,
-  cursorToCluster: 1.0,
-  clickCluster: 2.0,
-  reportIn: 2.15,
-  chartGrow: 2.6,
-  zoomReport: 4.6, // push in on "what went wrong"
-  highlightCause: 6.0,
-  pullBack: 9.0,
-
-  // ── Product: Fix with evals ───────────────────────────────
-  clickFixEvals: 11.4,
-  panelIn: 11.5,
-  promptIn: 11.9,
-  stepsStart: 12.5,
-  stepGap: 0.3,
-  agentText: 15.3,
-  sandboxStep: 17.0,
-  zoomSpinner: 17.3,
+  agentsIn: 0.5, // "Laminar finds the agents…": the Agents list fills in
+  framePage: 1.2,
+  chartGrow: 4.6, // "Each change…": bars grow, coloured by version
+  versionsIn: 5.4, // v3, v2, v1 rows
+  rowGap: 0.18, // a spacing, not a moment: list it in the editor's NOT_TIMES
+  cursorIn: 8.4,
+  clickV3: 9.8, // "Open a version…"
+  scrollDiff: 10.6, // scroll down to the system prompt diff
+  toolsFocus: 13.0, // the tools diff: + escalate_to_human
+  zoomDot: 15.4, // dive into v3's dot
+  irisIn: 17.0,
 
   // ── World ─────────────────────────────────────────────────
-  irisIn: 18.2, // spinner match-cut into the dark grid
-  worldStart: 18.2,
-  evalsWrite: 19.6, // "…and writes evals": the eval tasks appear as a list, one per eval file in the PR
-  sandboxIn: 26.2, // "Each eval task runs…": one task opens up, the others leave
-  sandboxSplit: 28.6, // …and it morphs into the eval sandbox
+  worldStart: 17.0,
+  callsIn: 17.9, // "Calls that open with the same system prompt…": six LLM calls
+  agentsBox: 19.4, // the two agents appear
+  wiresDraw: 19.9, // calls wire into their agent
+  cardMorph: 23.4, // the support agent opens up into its prompt card
+  runsCycle: 24.9, // "Text that changes per request…": name and date change per run
+  varMask: 27.4, // …and drop out
+  stableGlow: 29.0, // "The prompt and tools that stay the same…"
+  v1Tag: 30.4, // …"are the version": the card is v1
+  toV1: 33.6, // card shrinks into the v1 box on a rail
+  v2In: 35.4, // "Change either one…": prompt line added → v2
+  v3In: 37.2, // tool added → v3
+  releasesIn: 40.0, // "Attach a release…": SHAs above the versions
+  tracesFlow: 41.4, // traces flow down from each release
+  canary: 45.4, // "Even when two releases run side by side"
 
-  parityIn: 32.0, // production vs sandbox
-  parityQuestion: 33.6,
-
-  dbIn: 36.6, // 1. self-hosted services
-  seedPour: 37.8,
-
-  twinsIn: 42.4, // 2. twins
-  twinsMove: 43.6,
-
-  toolsIn: 48.2, // 3. learned tool responses
-  toolsLearn: 49.2,
-  toolsReplay: 51.4,
-  parityMatch: 53.6,
-
-  evalsRed: 54.6, // the fix, proven
-  fixApplied: 56.0,
-  evalsGreen: 56.4,
-  prCard: 57.8,
-  prEvals: 58.6, // "The eval cases…": evals/ and fixtures/ fill the file tree line by line
-  prFix: 59.8, // "…and the fix…": src/ files and the diff, line by line
-  prChrome: 61.0, // "…are in a PR": repo header, title and tabs slide down from the top
-
-  irisOut: 60.6, // PR card lands back in the agent panel
-
-  // ── Evals UI ──────────────────────────────────────────────
-  uiReturn: 61.0,
-  prMessage: 61.0,
-  clickEvalLink: 65.0,
-  evalPageIn: 65.2,
-  evalBars: 65.8,
-  evalRows: 66.4,
-  evalZoom: 68.2,
-  evalsOut: 73.6,
+  // ── Payoff ────────────────────────────────────────────────
+  toApp: 50.6, // pan down to the app window
+  chartFocus: 51.8, // "See how much traffic each version served,"
+  modelsFocus: 55.6, // "which models and releases it ran on,"
+  prScroll: 59.4, // "and the pull request that changed it."
+  appOut: 65.6,
 
   // ── Title ─────────────────────────────────────────────────
-  titleIn: 74.0,
-  titleSub: 75.6,
-  end: 81.0,
+  titleIn: 66.4,
+  titleSub: 67.8,
+  end: 73.4,
 };
 
-/** Script lines from LAM-2617, shown as subtitles until the voiceover lands. */
+/** The script (SCRIPT.md), shown as subtitles until the voiceover lands. */
 export type Subtitle = { start: number; end: number; text: string };
 export const SUBTITLES: Subtitle[] = [
-  { start: 0.5, end: 4.4, text: 'Laminar detects issues in your agent traces.' },
-  { start: 4.7, end: 9.0, text: 'See what went wrong and why.' },
-  { start: 18.6, end: 25.6, text: 'Laminar Agent makes a fix and writes evals.' },
-  { start: 25.9, end: 31.6, text: 'Each eval task runs in an isolated sandbox.' },
-  {
-    start: 32.0,
-    end: 36.3,
-    text: 'Laminar Agent has a few ways to ensure the agent in the sandbox is identical to your production agent.',
-  },
-  {
-    start: 36.6,
-    end: 42.1,
-    text: 'Self-hostable services like Postgres and ClickHouse run in the sandbox with seed data.',
-  },
-  {
-    start: 42.4,
-    end: 47.9,
-    text: 'Common services like Slack, Linear, GitHub and Gmail use twins to mock real APIs.',
-  },
-  {
-    start: 48.2,
-    end: 54.2,
-    text: 'Tool calls return mocked responses learned from real production data.',
-  },
-  { start: 57.6, end: 64.4, text: 'The eval cases and the fix are in a PR.' },
-  { start: 64.8, end: 73.4, text: 'And the eval runs will be ready to view on Laminar.' },
+  { start: 0.5, end: 4.2, text: 'Laminar finds the agents in your traces.' },
+  { start: 4.5, end: 9.2, text: 'Each change to a prompt or tool becomes a new version.' },
+  { start: 9.5, end: 14.8, text: 'Open a version to see exactly what changed.' },
+  { start: 17.6, end: 23.0, text: 'Calls that open with the same system prompt form one agent.' },
+  { start: 24.3, end: 28.6, text: 'Text that changes per request, like names and dates, is ignored.' },
+  { start: 28.9, end: 33.3, text: 'The prompt and tools that stay the same are the version.' },
+  { start: 33.6, end: 39.6, text: 'Change either one, and the agent gets a new version.' },
+  { start: 39.9, end: 45.0, text: 'Attach a release, and each trace maps to the exact commit.' },
+  { start: 45.3, end: 49.8, text: 'Even when two releases run side by side.' },
+  { start: 51.6, end: 55.2, text: 'See how much traffic each version served,' },
+  { start: 55.5, end: 59.0, text: 'which models and releases it ran on,' },
+  { start: 59.3, end: 64.8, text: 'and the pull request that changed it.' },
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

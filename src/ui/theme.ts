@@ -1,6 +1,6 @@
 /**
- * Laminar dark theme, resolved from lmnr-private/frontend/app/globals.css.
- * The UI is laid out on a 1440×900 "screen": the app's content card, without sidebar or browser chrome.
+ * Laminar dark theme, resolved from lmnr-private/frontend/app/globals.css, and the layout of the
+ * Agent versions page on a 1440×900 "screen" (project sidebar included, no browser chrome).
  */
 export const C = {
   bg: '#080808', // --background (surface-200)
@@ -20,35 +20,49 @@ export const C = {
   fg6: '#454545',
   primary: '#d0754e',
   success: '#36d399',
+  successText: '#34d399', // --success-text, hsl(158 64% 52%)
   destructive: '#e25050',
-  yellow: '#edc25e',
-  blueText: '#75a4f0',
   e05: 'rgba(255,255,255,0.03)',
   e1: 'rgba(255,255,255,0.06)',
   e2: 'rgba(255,255,255,0.10)',
   e3: 'rgba(255,255,255,0.14)',
-  e4: 'rgba(255,255,255,0.20)',
-  chip: 'rgba(157,157,157,0.2)',
+  border: '#212121',
 };
-
-export const MONO_UI = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 export const SCREEN = { w: 1440, h: 900 };
-export const PANEL_W = 420;
-export const PANEL_X = SCREEN.w - PANEL_W;
 
-/** Layout before the agent panel opens (it pushes the content when it does). */
+/** Fixed layout, so every camera and cursor target is computable without measuring the DOM. */
 export const L = {
+  navW: 216, // project sidebar; the page is an inset panel right of it
+  panel: { x0: 216, y0: 8, x1: 1432, y1: 892 },
   header: 48,
-  listW: 412, // 28.57% of the content width
-  detail: { x0: 424, y0: 48, x1: 1428, y1: 888 },
-  rowY0: 179,
-  rowH: 50,
-  fixBtn: { x: 1126, y: 72 }, // centre of the preset "Fix and create evals" button
-  dialog: { x0: 432, y0: 172, w: 576, h: 556 },
+  agentsW: 288, // agents sidebar, w-72
+  x0: 528, // content column, px-6
+  x1: 1408,
+  titleY: 64,
+  defY: 112,
+  chartY: 168,
+  chartH: 248,
+  versionsY: 440,
+  rail: 40, // w-10 rail, then gap-3
+  bodyX: 580,
 };
 
-export const rowCenter = (i: number) => ({ x: 16 + (L.listW - 32) / 2, y: L.rowY0 + i * (L.rowH + 2) + L.rowH / 2 });
-export const connectBtn = { x: L.dialog.x0 + 56 + 72, y: L.dialog.y0 + 212 };
-export const repoRow = { x: L.dialog.x0 + 56 + 120, y: L.dialog.y0 + 312 + 16 };
-export const doneBtn = { x: L.dialog.x0 + L.dialog.w - 24 - 30, y: L.dialog.y0 + 504 + 14 };
+/** Mono text: 12 px JetBrains Mono, 0.6 em per character, leading-relaxed. */
+export const MONO_CH = 7.2;
+export const LINE = 19.5;
+
+/** Hard-wraps `text` at word boundaries to `cols` characters (the diff columns are fixed width). */
+export function wrap(text: string, cols: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word;
+    if (next.length > cols && line) {
+      out.push(line);
+      line = word;
+    } else line = next;
+  }
+  out.push(line);
+  return out.flatMap((l) => (l.length > cols ? l.match(new RegExp(`.{1,${cols}}`, 'g'))! : [l]));
+}

@@ -1,14 +1,15 @@
 {
-  "name": "eval-launch-video",
+  "name": "agent-versions-launch-video",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "tune": "vite",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts EvalLaunch out/eval-launch.mp4",
-    "still": "remotion still src/index.ts EvalLaunch",
-    "typecheck": "tsc --noEmit"
+    "render": "remotion render src/index.ts AgentVersionsLaunch out/agent-versions-launch.mp4",
+    "still": "remotion still src/index.ts AgentVersionsLaunch",
+    "typecheck": "tsc --noEmit",
+    "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.380",
