@@ -1,0 +1,19 @@
+html, body { margin: 0; height: 100%; background: #080808; overflow: hidden; }
+
+/* the stage fits 16:9 into whatever the timeline dock leaves free */
+.viewport { position: fixed; inset: 0 0 400px; display: grid; place-items: center; overflow: hidden; }
+.stage { width: min(100% - 32px, calc((100vh - 400px - 32px) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; }
+
+.hud {
+  position: fixed; z-index: 20; top: 14px; left: 16px;
+  display: flex; gap: 8px; align-items: center;
+  font: 11px/1 ui-monospace, Menlo, monospace; color: #9d9d9d;
+}
+.hud .clock { padding: 6px 8px; border: 1px solid #2f2f2f; border-radius: 6px; background: #121212; }
+.hud button {
+  padding: 6px 10px; border: 1px solid #343434; border-radius: 6px; background: #171717;
+  color: #d0d0d0; font: inherit; cursor: pointer;
+}
+.hud button:hover { background: #1f1f1f; }
+.hud button.primary { border-color: #d0754e; color: #f0a07c; }
+.hud .status { color: #6d7480; }
