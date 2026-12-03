@@ -185,6 +185,9 @@ function ProjectSidebar() {
   );
 }
 
+const Skeleton = ({ x, y, w, h, o }: { x: number; y: number; w: number; h: number; o: number }) =>
+  o > 0 ? <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, borderRadius: 6, background: C.e1, opacity: o }} /> : null;
+
 const Badge = ({ children }: { children: ReactNode }) => (
   <span
     style={{
@@ -289,13 +292,6 @@ function Details() {
   );
 }
 
-const ToolPill = ({ name }: { name: string }) => (
-  <code style={{ display: 'inline-flex', alignItems: 'center', gap: 4, borderRadius: 4, background: C.e2, padding: '1px 4px', fontFamily: MONO, fontSize: '0.85em', color: C.fg, verticalAlign: 'middle' }}>
-    <SquarePlus size={14} color={C.success} />
-    {name}
-  </code>
-);
-
 /** VersionCard: rail with the version pill, change summary + time, details when open, then its PR. */
 function VersionRow({ v, i, y, h, open, appear, hover, pressed }: { v: Version; i: number; y: number; h: number; open: number; appear: number; hover: number; pressed: number }) {
   const latest = i === 0;
@@ -309,10 +305,12 @@ function VersionRow({ v, i, y, h, open, appear, hover, pressed }: { v: Version; 
             display: 'flex',
             alignItems: 'center',
             gap: 4,
+            width: L.rail,
             height: 20,
             boxSizing: 'border-box',
             borderRadius: 999,
             padding: '0 8px',
+            flexShrink: 0,
             fontSize: 12,
             fontWeight: 500,
             background: latest ? C.e3 : C.e1,
@@ -338,15 +336,8 @@ function VersionRow({ v, i, y, h, open, appear, hover, pressed }: { v: Version; 
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
             <span style={{ fontSize: 14, fontWeight: 500, lineHeight: '20px', color: C.fg }}>
-              {v.n === 2 ? (
-                v.title
-              ) : v.n === 3 && !v.pr ? (
-                <>
-                  System prompt changed and the <ToolPill name={NEW_TOOL} /> tool was added
-                </>
-              ) : (
-                v.title
-              )}
+              {/* versionTitle: a verified source's summary, else the change summary */}
+              {v.title}
             </span>
             <span style={{ fontSize: 12, lineHeight: '16px', color: C.muted }}>{v.when}</span>
           </div>
@@ -463,7 +454,7 @@ export function AgentVersionsPage({ t, s }: { t: number; s: PageState }) {
       <ProjectSidebar />
       <div style={{ position: 'absolute', left: P.x0, top: P.y0, width: P.x1 - P.x0, height: P.y1 - P.y0, borderRadius: 8, border: `1px solid ${C.border}`, boxSizing: 'border-box', background: C.bg, overflow: 'hidden' }}>
         {/* Everything inside is laid out in screen coordinates. */}
-        <div style={{ position: 'absolute', left: -P.x0, top: -P.y0, width: SCREEN.w, height: SCREEN.h }}>
+        <div style={{ position: 'absolute', left: -P.x0 - 1, top: -P.y0 - 1, width: SCREEN.w, height: SCREEN.h }}>
           {/* Header */}
           <div style={{ position: 'absolute', left: P.x0, top: P.y0, width: P.x1 - P.x0, height: L.header, display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 18, boxSizing: 'border-box', fontSize: 16, fontWeight: 500 }}>
             <PanelLeft size={16} color={C.fg2} strokeWidth={1.75} />
@@ -530,7 +521,16 @@ export function AgentVersionsPage({ t, s }: { t: number; s: PageState }) {
                 <Info size={12} color={C.muted} />
                 <ChevronDown size={16} color={C.fg2} style={{ marginLeft: 'auto', transform: 'rotate(-90deg)' }} />
               </div>
-              <Chart t={t} at={s.chartAt} />
+              {/* Loading: the chart and the version list are skeletons until their data lands */}
+              <Skeleton x={L.x0} y={L.chartY} w={L.x1 - L.x0} h={L.chartH} o={1 - prog(t, s.chartAt - 0.2, 0.25)} />
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} x={L.x0} y={L.versionsY + i * 56} w={L.x1 - L.x0} h={48} o={1 - prog(t, s.versionsAt - 0.2, 0.25)} />
+              ))}
+              {t >= s.chartAt - 0.2 && (
+                <div style={{ opacity: prog(t, s.chartAt - 0.2, 0.25) }}>
+                  <Chart t={t} at={s.chartAt} />
+                </div>
+              )}
               {VERSIONS.map((v, i) => (
                 <VersionRow
                   key={v.n}

@@ -9,8 +9,8 @@ import { W } from './world/parts';
 import { World } from './world/World';
 
 // ── Product chapter: page state ─────────────────────────────────────────
-/** Scrolled so v3's system prompt and tools diffs fill the view. */
-const DIFF_SCROLL = 300;
+/** Scrolled so v3's system prompt and tools diffs sit together under one framing, its dot still in view. */
+const DIFF_SCROLL = 370;
 
 const pageState = (t: number): PageState => ({
   agentsAt: T.agentsIn,
@@ -25,8 +25,8 @@ const pageState = (t: number): PageState => ({
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
 const DOT = PAGE.v3Dot(DIFF_SCROLL);
-const PROMPT_Y = PAGE.details('prompt', DIFF_SCROLL) + PAGE.promptH / 2;
-const TOOLS_Y = PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH / 2;
+/** Both diffs, centred a little low so they clear the subtitle box. */
+const DIFFS_Y = (PAGE.details('prompt', DIFF_SCROLL) + PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH) / 2 + 40;
 
 const UI_CAMERA = derived((): Key<Cam>[] => [
   { t: 0, v: { x: 720, y: 450, s: 1.1 } },
@@ -38,10 +38,8 @@ const UI_CAMERA = derived((): Key<Cam>[] => [
   { t: T.chartGrow + 0.7, v: { x: 850, y: 440, s: 1.58 }, ease: ease.camera },
   { t: T.scrollDiff, v: { x: 850, y: 440, s: 1.58 } },
   // "…exactly what changed": the system prompt diff, then the tools diff
-  { t: T.scrollDiff + 1.1, v: { x: 960, y: PROMPT_Y, s: 1.72 }, ease: ease.camera },
-  { t: T.toolsFocus, v: { x: 960, y: PROMPT_Y, s: 1.72 } },
-  { t: T.toolsFocus + 1.0, v: { x: 960, y: TOOLS_Y, s: 1.72 }, ease: ease.camera },
-  { t: T.zoomDot, v: { x: 960, y: TOOLS_Y, s: 1.72 } },
+  { t: T.scrollDiff + 1.1, v: { x: 975, y: DIFFS_Y, s: 1.65 }, ease: ease.camera },
+  { t: T.zoomDot, v: { x: 975, y: DIFFS_Y, s: 1.65 } },
 ]);
 
 /** Final scale of the dive: v3's 6 px dot is ~250 px across when the iris opens inside it. */

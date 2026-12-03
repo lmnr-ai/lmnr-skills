@@ -43,7 +43,7 @@ export const NEW_TOOL = 'escalate_to_human';
 export const NEW_TOOL_TEXT = [
   'escalate_to_human',
   'escalate_to_human.description = "Hand the chat to a human."',
-  'escalate_to_human.parameters.properties.reason.type = "string"',
+  'escalate_to_human.parameters.type = "object"',
 ];
 
 export type Version = {

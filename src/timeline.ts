@@ -20,8 +20,7 @@ export const T = {
   rowGap: 0.18, // a spacing, not a moment: list it in the editor's NOT_TIMES
   cursorIn: 8.4,
   clickV3: 9.8, // "Open a version…"
-  scrollDiff: 10.6, // scroll down to the system prompt diff
-  toolsFocus: 13.0, // the tools diff: + escalate_to_human
+  scrollDiff: 10.6, // scroll down to the system prompt and tools diffs
   zoomDot: 15.4, // dive into v3's dot
   irisIn: 17.0,
 
