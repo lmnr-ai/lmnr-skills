@@ -1,5 +1,5 @@
 import { INTER } from '../fonts';
-import { ease, lerp, prog, trackCam, type Cam, type Key } from '../lib/anim';
+import { ease, lerp, prog, trackCam, win, type Cam, type Key } from '../lib/anim';
 import { derived, T } from '../timeline';
 import { AgentVersionsPage, PAGE, scrollTo, type PageState } from '../ui/AgentVersionsPage';
 import { Agents, AgentBox, AGENT_BOX, SCENE_A_C, type Rect } from './Agents';
@@ -19,14 +19,14 @@ const page = (x: number, y: number) => ({ x: WIN.x + x, y: WIN.y + y });
 
 const MORPH = 1.0;
 const CARD_C = { x: 960.5, y: 400.5 };
-const MODELS = page(790, PAGE.details('releases') + 10);
+const MODELS = page(760, PAGE.details('releases') + 10);
 /** Scroll that brings v3's PR link to where the models were. */
 const PR_SCROLL = Math.round(PAGE.pr(0).y - (PAGE.details('releases') + 30));
 
 const CAMERA = derived((): Key<Cam>[] => [
   // A: the calls and their agents
-  { t: T.worldStart, v: { ...SCENE_A_C, s: 1.0 } },
-  { t: T.cardMorph, v: { ...SCENE_A_C, s: 1.0 } },
+  { t: T.worldStart, v: { ...SCENE_A_C, s: 1.1 } },
+  { t: T.cardMorph, v: { ...SCENE_A_C, s: 1.1 } },
   // B: the support agent opens into its prompt card
   { t: T.cardMorph + 1.2, v: { ...CARD_C, s: 1.25 }, ease: ease.camera },
   { t: T.toV1, v: { ...CARD_C, s: 1.25 } },
@@ -75,6 +75,7 @@ const payoffState = (t: number): PageState => ({
   scroll: scrollTo(t, T.prScroll, 0, PR_SCROLL, 1.0),
   hoverV3: 0,
   pressV3: 0,
+  prHover: win(t, T.prScroll + 1.4, 0.1, T.appOut, 0.1),
 });
 
 export function World({ t }: { t: number }) {

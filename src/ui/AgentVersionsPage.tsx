@@ -42,6 +42,8 @@ export type PageState = {
   scroll: number; // content scroll, px
   hoverV3: number;
   pressV3: number;
+  /** Hover on v3's PR link (group-hover: foreground + underline). */
+  prHover?: number;
 };
 
 // ── Fixed geometry ──────────────────────────────────────────────────────
@@ -293,7 +295,7 @@ function Details() {
 }
 
 /** VersionCard: rail with the version pill, change summary + time, details when open, then its PR. */
-function VersionRow({ v, i, y, h, open, appear, hover, pressed }: { v: Version; i: number; y: number; h: number; open: number; appear: number; hover: number; pressed: number }) {
+function VersionRow({ v, i, y, h, open, appear, hover, pressed, prHover = 0 }: { v: Version; i: number; y: number; h: number; open: number; appear: number; hover: number; pressed: number; prHover?: number }) {
   const latest = i === 0;
   const last = i === VERSIONS.length - 1;
   return (
@@ -364,8 +366,8 @@ function VersionRow({ v, i, y, h, open, appear, hover, pressed }: { v: Version; 
             />
             <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
               <GitPullRequest size={12} color={C.successText} />
-              <span style={{ color: C.fg2 }}>#{v.pr.number}</span>
-              <span style={{ color: C.muted }}>{v.pr.title}</span>
+              <span style={{ color: prHover > 0.5 ? C.fg : C.fg2 }}>#{v.pr.number}</span>
+              <span style={{ color: prHover > 0.5 ? C.fg : C.muted, textDecoration: prHover > 0.5 ? 'underline' : undefined }}>{v.pr.title}</span>
             </span>
           </div>
         )}
@@ -542,6 +544,7 @@ export function AgentVersionsPage({ t, s }: { t: number; s: PageState }) {
                   appear={prog(t, s.versionsAt + i * s.rowGap, 0.4, ease.out)}
                   hover={i === 0 ? s.hoverV3 : 0}
                   pressed={i === 0 ? s.pressV3 : 0}
+                  prHover={i === 0 ? s.prHover : 0}
                 />
               ))}
             </div>
