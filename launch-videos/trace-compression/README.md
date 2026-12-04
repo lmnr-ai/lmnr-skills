@@ -1,34 +1,30 @@
-# Example: Auto-evals launch video
+# Trace compression launch video (LAM-2655)
 
-The first Laminar launch film, kept as the starting point for new ones (copy this folder, then replace the content).
-59 s, 1920×1080, 30 fps, Remotion. Two compositions: `EvalLaunchText` (on-screen text, the main cut) and `EvalLaunch` (subtitles). Every frame is a pure function of time.
+A short user-benefit film, copied from the `launch-video` skill's `example/`.
+27.2 s, 1920×1080, 30 fps, Remotion. Two compositions: `TraceCompressionText` (on-screen text, the main cut) and `TraceCompression` (subtitles). Every frame is a pure function of time.
 
 ```sh
 npm i
-npm run studio   # scrub in Remotion Studio
-npm run tune     # DialKit editor: drag beats/subtitles, tune style, Save → src/timings.json, src/style.json
-npm run render:text  # -> out/eval-launch-text.mp4 (main)
-npm run render       # -> out/eval-launch.mp4 (subtitles)
+npm run studio       # scrub in Remotion Studio
+npm run tune         # DialKit editor: drag beats/subtitles, tune style, Save → src/timings.json, src/style.json
+npm run render:text  # -> out/trace-compression-text.mp4 (main)
+npm run render       # -> out/trace-compression.mp4 (subtitles)
 npm run music        # re-score public/music/*.mp3 after retiming
 ```
 
 | Path | What |
 | --- | --- |
-| `src/timeline.ts` | Every beat and the subtitle cues, in seconds |
-| `src/data.ts` | Fictional demo data (acme support agent, refund cluster, agent steps, PR #482) |
-| `src/EvalLaunch.tsx` | Composition: UI camera + cursor, spinner zoom to blank, world, end cards, on-screen text band (fitCam, progressive blur) or subtitles |
-| `src/ui/` | Laminar UI recreated from `lmnr-private/frontend`: cluster report, Fix split button, agent panel, eval runs page |
-| `src/world/Opening.tsx` | Eval-task list on the 40 px grid; one task opens and morphs into the sandbox |
-| `src/world/Parity.tsx` | Production vs Eval sandbox diagram (Figma), wires and packets |
-| `src/world/PrPage.tsx` | GitHub PR page: eval files, then the fix, then the header slides in |
-| `src/world/World.tsx` | World camera and scene placement |
-| `src/tune/` | DialKit editor |
+| `src/timeline.ts` | Every beat and the five lines, in seconds |
+| `src/data.ts` | Demo data: the 7-call run (28 messages, 7 unique) and the Scale-plan usage (95% compressed = 20x) |
+| `src/TraceCompression.tsx` | Composition: diagram, UI camera, CTA slide, end cards, on-screen text band or subtitles |
+| `src/world/Resend.tsx` | The one diagram: calls resend their history, repeats fade to the app's "Compressed" opacity |
+| `src/ui/UsagePage.tsx` | Settings → Usage, recreated from `lmnr/frontend/components/workspace/usage` (plan overview, Data ingestion and Signals cards) |
+| `src/tune/` | DialKit editor (Style dials are generated from `world/style.ts`) |
 
 ## Chapters
 
-1. **0–12.65 s, product.** Clusters appear one by one (nothing selected) → "See what went wrong and why": click a cluster, slow push into the report → hold on "Fix and create evals" → click → zoom into the button until its fill is the frame.
-2. **12.65–34 s, world.** "Laminar writes a fix and creates evals.": 7 eval tasks appear; one opens and becomes the eval sandbox → production vs sandbox → seeded databases, API twins, learned tool responses.
-3. **34–49 s, payoff.** The PR (eval cases, the fix, "ready for your review."), then the eval runs page, held.
-4. **49–59 s, ending.** CTA slide (the button, one click) → "laminar.sh/evals" → the Laminar logo.
+1. **0–7.25 s, diagram.** "Agents resend their history on every LLM call.": 7 columns stack up to 28 messages. "Laminar stores each message once.": the repeats fade, 28 → 7 stored.
+2. **7.25–18.9 s, product.** The Usage page fades in, daily bars arrive one by one. "20x less trace data to store.": push into Data ingestion (faint "Compressed" over a thin solid "Counted as usage"; Compressed 984.70 GB (95%)). "You're billed after compression.": up to the estimated bill (51.83 GB of 100 GB included, $0.00). "No setup. Nothing lost.": the whole page, held.
+3. **18.9–27.2 s, ending.** CTA slide ("Get started – free", the landing button, one click) → "laminar.sh/pricing" → the Laminar logo.
 
-Music: `piano` (default), `strings`, `pulse`, chosen in the editor's Music panel; see `../references/music.md`.
+Music: `pulse` (set in `src/music.json`); `piano` and `strings` are scored to the same beats. The UI was built from code only (no live stack). The product chapter has no app sidebar (project nav), only the settings sidebar.
