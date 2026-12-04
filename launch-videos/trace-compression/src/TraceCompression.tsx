@@ -159,6 +159,7 @@ function Subtitles({ t }: { t: number }) {
 
 // ── On-screen text (the version for watching without sound) ────────────
 const BAND = 210; // px of the frame kept free at the bottom while a line is up
+const SUB_BAND = 150; // the subtitle box and its margin
 
 /**
  * 0–1: how much of the bottom band is reserved. Lines closer than 4 s share one reservation, so the
@@ -266,13 +267,15 @@ export function TraceCompression({
   const showProduct = t >= T.appIn && t < T.ctaIn;
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
   const band = variant === 'text' ? BAND * bandAt(t) : 0;
+  // The subtitled cut refits its cameras above the subtitle box too (no blur), so close-ups keep their bottom rows.
+  const camBand = variant === 'text' ? band : SUB_BAND * bandAt(t);
 
   return (
     <AbsoluteFill style={{ background: W.bg }}>
       {music !== 'none' && <Audio src={staticFile(`music/${music}.mp3`)} volume={musicVolume} />}
       <Backdrop t={t} />
-      {showWorld && <World t={t} band={band} />}
-      {showProduct && <Screen t={t} band={band} />}
+      {showWorld && <World t={t} band={camBand} />}
+      {showProduct && <Screen t={t} band={camBand} />}
       {/* …and whatever runs into the band is progressively blurred and dimmed, so close-ups never fight the text */}
       {band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
       {t >= T.ctaIn && t < T.titleIn && <CtaCard t={t} />}
