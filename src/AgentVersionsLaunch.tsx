@@ -176,6 +176,7 @@ function Subtitles({ t }: { t: number }) {
 
 // ── On-screen text (the version for watching without sound) ────────────
 const BAND = 210; // px of the frame kept free at the bottom while a line is up
+const SUB_BAND = 150; // px kept free for the subtitle box in the subtitled cut, the whole film
 
 /**
  * 0–1: how much of the bottom band is reserved. Lines closer than 2.5 s share one reservation, so the
@@ -263,7 +264,8 @@ export function AgentVersionsLaunch({ subtitles = true, variant = 'subtitles' }:
   const showWorld = t >= T.irisIn + 0.35 && t < T.titleIn + 0.2;
   const worldIn = prog(t, T.irisIn + 0.35, 0.3, ease.out);
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
-  const band = variant === 'text' ? BAND * bandAt(t) : 0;
+  // The subtitled cut keeps a constant SUB_BAND free for the subtitle box (same refit, no resizing, no blur).
+  const band = variant === 'text' ? BAND * bandAt(t) : SUB_BAND;
 
   return (
     <AbsoluteFill style={{ background: W.bg }}>
@@ -276,7 +278,7 @@ export function AgentVersionsLaunch({ subtitles = true, variant = 'subtitles' }:
         </AbsoluteFill>
       )}
       {/* …and whatever runs into the band is progressively blurred and dimmed, so close-ups never fight the text */}
-      {band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
+      {variant === 'text' && band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
       {t >= T.titleIn && <EndCards t={t} />}
       {subtitles && (variant === 'text' ? <OnScreenText t={t} band={BAND} /> : <Subtitles t={t} />)}
     </AbsoluteFill>
