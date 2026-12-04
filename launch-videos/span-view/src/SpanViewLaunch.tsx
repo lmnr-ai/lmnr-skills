@@ -187,6 +187,7 @@ function Subtitles({ t }: { t: number }) {
 
 // ── On-screen text (the version for watching without sound) ────────────
 const BAND = 210; // px of the frame kept free at the bottom while a line is up
+const SUB_BAND = 130; // the subtitle box's share of the frame in the subtitle cut
 
 /**
  * 0–1: how much of the bottom band is reserved. Lines closer than 4 s share one reservation, so the
@@ -295,7 +296,8 @@ export function SpanViewLaunch({
     <AbsoluteFill style={{ background: STYLE.backdrop.bg }}>
       {music !== 'none' && <Audio src={staticFile(`music/${music}.mp3`)} volume={musicVolume} />}
       <Backdrop />
-      {t < T.ctaIn && <Screen t={t} band={band} />}
+      {/* the subtitle cut fits the camera above its subtitle box the same way, with a fixed band */}
+      {t < T.ctaIn && <Screen t={t} band={variant === 'text' ? band : SUB_BAND} />}
       {/* …and whatever runs into the band is progressively blurred and dimmed, so close-ups never fight the text */}
       {band > 0.5 && t < T.ctaIn && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
       {t >= T.ctaIn && t < T.titleIn && <CtaCard t={t} />}
