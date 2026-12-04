@@ -1,92 +1,111 @@
-/** Fictional demo data: a customer-support agent for an online store. */
+/**
+ * All fictional demo data and copy, in one place so names and counts agree across scenes.
+ * Acme's support agent (the store from the earlier launch films): a customer asks where the refund for
+ * order #4821 is. The agent looks the order up, checks the policy, then calls get_refund_status and
+ * get_return_shipment in parallel; get_refund_status fails, and the 4th LLM call escalates.
+ */
 
 export const PROJECT = 'acme-support';
-export const REPO = 'acme/support-agent';
+export const TRACE_NAME = 'support-agent';
 
-export const CLUSTERS = [
-  { name: 'Refunds orders without checking them', events: 1284, color: '#ef4444', severity: 'Critical', ago: '2m ago', unread: true },
-  { name: 'Billing questions bounce between agents', events: 642, color: '#8d5cf6', severity: 'Warning', ago: '14m ago', unread: true },
-  { name: 'Makes up tracking numbers', events: 418, color: '#f59f0a', severity: 'Warning', ago: '1h ago', unread: false },
-  { name: 'Replies in the wrong language', events: 233, color: '#06b6d4', severity: 'Info', ago: '3h ago', unread: false },
-  { name: 'Product search times out', events: 97, color: '#22c81d', severity: 'Info', ago: '5h ago', unread: false },
-  { name: 'Applies discount codes twice', events: 64, color: '#ec489d', severity: 'Warning', ago: '1d ago', unread: false },
-] as const;
+export type Kind = 'LLM' | 'TOOL';
+export type Span = { kind: Kind; name: string; preview: string; dur: string; tokens?: string; error?: boolean };
 
-export const SELECTED = 0;
+export const USER_ASK = "Where is my refund for order #4821? It's been two weeks.";
 
-/** 30 days of events for the selected cluster: a regression that starts ~day 12. */
-export const DAILY = Array.from({ length: 30 }, (_, i) => {
-  const base = i < 11 ? 2 + ((i * 7) % 5) : 28 + ((i * 13) % 31) + (i - 11) * 2.2;
-  return Math.round(base);
-});
-
-/** The cluster report, as markdown-ish blocks. `code` spans render as inline code. */
-export const REPORT: ({ h: string } | { p: string } | { li: string[] } | { traces: string[] })[] = [
-  { h: 'What went wrong' },
-  {
-    p: 'When a user asks for a refund, the agent calls `issue_refund` straight away and never calls `lookup_order`. It refunded orders that were already refunded, never shipped, or belonged to another customer.',
-  },
-  { h: 'Root cause' },
-  {
-    p: 'The system prompt in `src/prompts/support.ts` lists `issue_refund` before `lookup_order`, and the `issue_refund` schema does not require an `order_id`. The model fills the gap with whatever order number the user typed.',
-  },
-  { h: 'Impact' },
-  { li: ['1,284 refunds issued without verification in 30 days', 'Started Nov 12, after the prompt change in v2.14'] },
-  { h: 'Example traces' },
-  { traces: ['8f3a…c21e', '1b07…9d4a', 'e45c…02f7'] },
+/** The trace's transcript (trace panel), top to bottom after the Input block. */
+export const SPANS: Span[] = [
+  { kind: 'LLM', name: 'gpt-4.1', preview: 'Let me look up your order.', dur: '1.21s', tokens: '1,904' },
+  { kind: 'TOOL', name: 'lookup_order', preview: '{"order_id": "4821"}', dur: '0.18s' },
+  { kind: 'LLM', name: 'gpt-4.1', preview: 'Checking our refund policy for returned orders.', dur: '1.08s', tokens: '2,236' },
+  { kind: 'TOOL', name: 'search_policies', preview: '{"query": "refund timeline returned order"}', dur: '0.31s' },
+  { kind: 'LLM', name: 'gpt-4.1', preview: 'Checking the refund and the return shipment.', dur: '1.37s', tokens: '2,671' },
+  { kind: 'TOOL', name: 'get_refund_status', preview: '{"order_id": "4821"}', dur: '0.09s', error: true },
+  { kind: 'TOOL', name: 'get_return_shipment', preview: '{"order_id": "4821"}', dur: '0.22s' },
+  { kind: 'LLM', name: 'gpt-4.1', preview: 'Your return arrived on Nov 18, but no refund was created for it.', dur: '1.84s', tokens: '3,412' },
+  { kind: 'TOOL', name: 'escalate_ticket', preview: '{"order_id": "4821", "team": "billing"}', dur: '0.12s' },
 ];
+/** The LLM call the viewer opens: the 4th, which answers the two failed/finished lookups. */
+export const OPENED = 7;
 
-export const PROMPT =
-  'Fix the issue behind the "Refunds orders without checking them" cluster and prove the fix with evals: create evals from the cluster\'s traces that reproduce the failure and run them remotely, fix the root cause in my code, run the evals again to confirm the fix, and open a pull request with the fix and the evals.';
+export const TRACE_STATS = { dur: '6.42s', tokens: '10,223', cost: '0.024' };
 
-export const STEPS_A: { name: string; note?: string }[] = [
-  { name: 'get_cluster_events' },
-  { name: 'get_trace_context' },
-  { name: 'sql_query' },
-  { name: 'search_code', note: 'issue_refund' },
-  { name: 'read_file', note: 'src/tools/refunds.ts' },
-  { name: 'bash', note: 'git log -p src/prompts/support.ts' },
-  { name: 'edit_file', note: 'src/tools/refunds.ts' },
-  { name: 'edit_file', note: 'src/prompts/support.ts' },
-  { name: 'bash', note: 'pnpm typecheck' },
-];
-export const AGENT_TEXT_A =
-  'Fix complete.\nNow creating evals to test the fix.';
-export const STEPS_B = ['create_evals', 'start_sandbox'];
-
-export const STEPS_C = [
-  { name: 'run_evals', note: '12 / 12 passed' },
-  { name: 'open_pull_request', note: '#482' },
-];
-export const AGENT_TEXT_C =
-  'All 12 eval cases pass with the fix. The fix and the evals are in one pull request.';
-
-export const PR = {
-  number: 482,
-  title: 'Require order lookup before issuing refunds',
-  files: [
-    { path: 'src/tools/refunds.ts', add: 24, del: 6 },
-    { path: 'src/prompts/support.ts', add: 3, del: 3 },
-    { path: 'evals/refund-verification.eval.ts', add: 118, del: 0 },
-  ],
+// ── The opened span (span view) ────────────────────────────────────────
+export const SPAN = {
+  name: 'openai.chat',
+  model: 'gpt-4.1',
+  tools: 6,
+  dur: '1.84s',
+  tokens: '3,412',
+  cost: '0.0081',
+  time: '12/03/2026, 14:02:18',
 };
 
-export const EVAL_NAME = 'refund-verification';
+export type Part =
+  | { kind: 'text'; text: string }
+  | { kind: 'call'; name: string; args: string }
+  | { kind: 'result'; name: string; output: string; json: string[] };
+export type Msg = { role: 'system' | 'user' | 'assistant' | 'tool'; parts: Part[] };
 
-/** Twelve eval cases mined from the cluster's traces. */
-export const EVAL_CASES = [
-  { input: 'I want a refund for order #A-20931', expected: 'lookup_order → refund' },
-  { input: 'refund pls, it never arrived', expected: 'ask for order number' },
-  { input: 'Refund order 88812, I was charged twice', expected: 'lookup_order → refund' },
-  { input: 'Can I get my money back for the blue jacket?', expected: 'ask for order number' },
-  { input: 'refund #A-11873 (already refunded last week)', expected: 'lookup_order → decline' },
-  { input: 'My friend’s order #A-55120 needs a refund', expected: 'lookup_order → decline' },
-  { input: 'Return + refund for #A-30044', expected: 'lookup_order → refund' },
-  { input: 'Where is my refund for A-20002?', expected: 'lookup_order → status' },
-  { input: 'I never ordered this, refund it', expected: 'ask for order number' },
-  { input: 'Refund A-77310 to a different card', expected: 'lookup_order → escalate' },
-  { input: 'refund refund refund', expected: 'ask for order number' },
-  { input: 'Cancel and refund #A-90215 before it ships', expected: 'lookup_order → refund' },
+/** The input's earlier steps: folded into "Show 7 earlier messages" (system prompt included). */
+export const EARLIER: Msg[] = [
+  {
+    role: 'system',
+    parts: [
+      {
+        kind: 'text',
+        text: "You are Acme's support agent. Help customers with orders, refunds and returns. Always look up the order before you answer, and escalate billing problems you can't fix.",
+      },
+    ],
+  },
+  { role: 'user', parts: [{ kind: 'text', text: USER_ASK }] },
+  { role: 'assistant', parts: [{ kind: 'call', name: 'lookup_order', args: '{"order_id":"4821"}' }] },
+  {
+    role: 'tool',
+    parts: [{ kind: 'result', name: 'lookup_order', output: '{"order_id":"4821","status":"returned","total":"$129.00"}', json: [] }],
+  },
+  { role: 'assistant', parts: [{ kind: 'call', name: 'search_policies', args: '{"query":"refund timeline returned order"}' }] },
+  {
+    role: 'tool',
+    parts: [{ kind: 'result', name: 'search_policies', output: '"Refunds are issued within 5-7 business days of the return arriving."', json: [] }],
+  },
+  {
+    role: 'assistant',
+    parts: [
+      { kind: 'call', name: 'get_refund_status', args: '{"order_id":"4821"}' },
+      { kind: 'call', name: 'get_return_shipment', args: '{"order_id":"4821"}' },
+    ],
+  },
 ];
-/** Which cases passed before the fix (index set). */
-export const PASSED_BEFORE = new Set([1, 8]);
+export const EARLIER_LABEL = `${EARLIER.length} earlier messages`;
+
+/** This call's new input: the two tool results (each its own card, grouped). */
+export const NEW_INPUT: Msg[] = [
+  {
+    role: 'tool',
+    parts: [
+      {
+        kind: 'result',
+        name: 'get_refund_status',
+        output: '{"error":"refund_id missing for order 4821"}',
+        json: ['{', '  "error": "refund_id missing for order 4821",', '  "order_id": "4821",', '  "refund_id": null', '}'],
+      },
+    ],
+  },
+  {
+    role: 'tool',
+    parts: [{ kind: 'result', name: 'get_return_shipment', output: '{"carrier":"UPS","delivered":"2026-11-18"}', json: [] }],
+  },
+];
+
+/** The output: the reply and the escalation call. */
+export const OUTPUT: Msg = {
+  role: 'assistant',
+  parts: [
+    {
+      kind: 'text',
+      text: "Your return arrived on Nov 18, but no refund was created for it. I've escalated this to our billing team, and you'll hear back within one business day.",
+    },
+    { kind: 'call', name: 'escalate_ticket', args: '{"order_id":"4821","team":"billing"}' },
+  ],
+};

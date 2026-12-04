@@ -4,93 +4,55 @@ import tuned from './timings.json';
  * Every beat of the film, in seconds. Scenes read these, never literals.
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
- * Chapters:
- *   product   0 – 12.65   UI "screen recording": clusters → report → Fix and create evals → zoom into the button
- *   world 12.65 – 49.2    dark grid: eval tasks, sandbox, production parity, PR, eval runs page
- *   end   49.2 – 56.4     end cards: "laminar.sh/evals", then the logo
+ * Chapters (showcase: product moments only, then the ending):
+ *   product  0 – 17.2   trace open on the traces page → click an LLM call → its span view → a tool result →
+ *                        the folded history → a message link
+ *   cta   17.2 – 19.9   "Show 7 earlier messages" alone, clicked once
+ *   end   19.9 – 26.9   end cards: "laminar.sh/docs/platform/viewing-traces", then the logo
  */
 export const T = {
-  // ── Product: cluster report ───────────────────────────────
+  // ── Product: open an LLM call ─────────────────────────────
   introIn: 0.0,
-  clustersIn: 0.4, // "Laminar detects issues…": the clusters appear one at a time (hard cut each), nothing selected yet
-  clusterGap: 0.12,
-  cursorToCluster: 2.9, // "See what went wrong and why": only now does the cursor pick a cluster
-  clickCluster: 3.5,
-  reportIn: 3.65,
-  chartGrow: 4.0,
-  zoomReport: 4.6, // slow push in on "what went wrong" (2 s move)
-  highlightCause: 5.6,
-  pullBack: 9.0, // the report has finished streaming
+  rowsIn: 0.3, // "Open any LLM call": the transcript rows arrive one at a time
+  rowGap: 0.1,
+  clickLlm: 1.75, // the 4th gpt-4.1 call
+  spanIn: 1.85, // the span panel opens beside the trace
+  toSpan: 2.05, // "and see just what's new.": camera onto the span view
 
-  // ── Product: Fix and create evals ─────────────────────────
-  toFixBtn: 9.5, // camera moves onto the button and holds there
-  clickFixEvals: 11.6, // click → zoom straight into the button until it is the whole frame
+  // ── Product: tool calls ───────────────────────────────────
+  toTools: 5.25, // "Tool calls fit on one line.": closer on the one-line tool rows
+  clickResult: 8.3, // "Open one to see what failed.": get_refund_status opens
 
-  // ── World ─────────────────────────────────────────────────
-  irisIn: 12.65, // the zoom is through the button: blank frame, the dark grid fades in
-  worldStart: 12.65,
-  evalsWrite: 13.05, // "Laminar writes a fix and creates evals.": the eval tasks appear, one per eval file in the PR
-  sandboxIn: 16.25, // "Each eval task runs…": one task opens up, the others leave
-  sandboxSplit: 17.65, // …and it morphs into the eval sandbox
+  // ── Product: the folded history ───────────────────────────
+  toContext: 10.2, // "The full history, one click away."
+  clickContext: 11.55, // Show 7 earlier messages → the earlier messages arrive one by one
 
-  parityIn: 19.15, // production vs sandbox
-  parityQuestion: 20.35,
-
-  dbIn: 22.15, // 1. self-hosted services
-  seedPour: 22.95,
-
-  twinsIn: 25.95, // 2. twins
-  twinsMove: 26.75,
-
-  toolsIn: 29.75, // 3. learned tool responses
-  toolsLearn: 30.35,
-  toolsReplay: 31.75,
-  parityMatch: 33.15,
-
-  evalsRed: 33.75, // the fix, proven
-  fixApplied: 34.15,
-  evalsGreen: 34.35,
-  prCard: 34.35,
-  prEvals: 35.35, // "The eval cases…": evals/ and fixtures/ fill the file tree line by line
-  prFix: 36.95, // "…and the fix…": src/ files and the diff, line by line
-  prChrome: 38.35, // "…are in a PR": repo header, title and tabs slide down from the top
-
-
-  // ── Eval runs page (below the PR in the world) ──────────
-  evalPageIn: 41.55,
-  evalBars: 42.05,
-  evalRows: 42.55,
-  evalZoom: 43.75,
-  evalsOut: 48.75,
+  // ── Product: link to a message ────────────────────────────
+  toLink: 13.95, // "Link to any message.": the user's message card, hovered
+  clickLink: 15.35,
 
   // ── Call to action: the button alone, one click ───────────
-  ctaIn: 49.15, // hard cut to "Fix and create evals" on its own
-  ctaClick: 50.55,
+  ctaIn: 17.2, // hard cut to "Show 7 earlier messages" on its own
+  ctaClick: 18.6,
 
   // ── End cards (hard cuts, as in the Signals video) ────────
-  titleIn: 51.95, // "laminar.sh/evals"
-  titleSub: 55.55, // the Laminar logo
-  end: 59.15,
+  titleIn: 19.9, // "laminar.sh/docs/platform/viewing-traces"
+  titleSub: 23.4, // the Laminar logo
+  end: 26.9,
 };
 
-/** Script lines from LAM-2617, shown as subtitles until the voiceover lands. */
+/** The on-screen phrases (and the subtitle cut's lines). */
 export type Subtitle = { start: number; end: number; text: string };
 
 /** 'subtitles': boxed subtitles for a voiceover cut. 'text': on-screen text for watching without sound. */
 export type Variant = 'subtitles' | 'text';
 export const SUBTITLES: Subtitle[] = [
-  { start: 0.3, end: 3.0, text: 'Laminar detects issues in your agent traces.' },
-  { start: 3.2, end: 9.3, text: 'See what went wrong and why.' }, // click a cluster, read the report
-  { start: 12.95, end: 15.95, text: 'Laminar writes a fix and creates evals.' }, // as the eval tasks appear (T.evalsWrite)
-  { start: 16.15, end: 18.95, text: 'Each eval task runs in an isolated sandbox.' },
-  { start: 19.15, end: 21.95, text: 'Laminar makes the sandbox match production.' },
-  { start: 22.15, end: 25.65, text: 'Postgres and ClickHouse run in the sandbox with seed data.' },
-  { start: 25.95, end: 29.45, text: 'Slack, Linear, GitHub and Gmail use twins that mock real APIs.' },
-  { start: 29.75, end: 33.25, text: 'Tool calls replay responses learned from production.' },
-  { start: 35.25, end: 36.75, text: 'The eval cases' }, // T.prEvals: eval files fill the tree
-  { start: 36.85, end: 38.25, text: 'and the fix' }, // T.prFix: src/ files and the diff
-  { start: 38.35, end: 40.95, text: 'ready for your review.' }, // T.prChrome: the PR header slides in
-  { start: 41.55, end: 48.55, text: 'And the eval runs are ready on Laminar.' },
+  { start: 0.3, end: 1.9, text: 'Open any LLM call' }, // rows arrive, click the 4th gpt-4.1 call
+  { start: 2.05, end: 5.0, text: "and see just what's new." }, // its span view: earlier steps folded, new input, output
+  { start: 5.25, end: 7.25, text: 'Tool calls fit on one line.' }, // T.toTools
+  { start: 7.45, end: 9.95, text: 'Open one to see what failed.' }, // T.clickResult
+  { start: 10.2, end: 13.7, text: 'The full history, one click away.' }, // T.clickContext
+  { start: 13.95, end: 17.2, text: 'Link to any message.' }, // T.clickLink; runs to the CTA cut
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

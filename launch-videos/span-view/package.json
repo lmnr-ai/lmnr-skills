@@ -1,16 +1,16 @@
 {
-  "name": "eval-launch-video",
+  "name": "span-view-launch-video",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "tune": "vite",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts EvalLaunch out/eval-launch.mp4",
-    "still": "remotion still src/index.ts EvalLaunch",
+    "render": "remotion render src/index.ts SpanViewLaunch out/span-view-launch.mp4",
+    "still": "remotion still src/index.ts SpanViewLaunch",
     "typecheck": "tsc --noEmit",
     "stills": "node scripts/stills.mjs",
-    "render:text": "remotion render src/index.ts EvalLaunchText out/eval-launch-text.mp4",
+    "render:text": "remotion render src/index.ts SpanViewLaunchText out/span-view-launch-text.mp4",
     "music": "node scripts/music.mjs"
   },
   "dependencies": {
