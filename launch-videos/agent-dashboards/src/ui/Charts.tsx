@@ -1,10 +1,11 @@
 import { Ellipsis, GripVertical } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { DAILY, DAYS, money, MODELS, TOTAL, TRACES } from '../data';
+import { overlayBg, type ClickState } from './Cursor';
 import { C } from './theme';
 
 /** components/dashboards/chart.tsx + chart-header.tsx: bordered card, grip, title, "More options". */
-export function ChartCard({ name, box, menu, children }: { name: string; box: { x: number; y: number; w: number; h: number }; menu?: number; children: ReactNode }) {
+export function ChartCard({ name, box, menu, children }: { name: string; box: { x: number; y: number; w: number; h: number }; menu?: ClickState; children: ReactNode }) {
   return (
     <div
       style={{
@@ -25,7 +26,7 @@ export function ChartCard({ name, box, menu, children }: { name: string; box: { 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, height: 24 }}>
         <GripVertical size={16} color={C.muted} style={{ flexShrink: 0 }} />
         <span style={{ fontSize: 16, fontWeight: 500, color: C.fg2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-        <span style={{ marginLeft: 'auto', width: 24, height: 24, borderRadius: 6, display: 'grid', placeItems: 'center', color: C.muted, background: menu ? `rgba(255,255,255,${0.1 * menu})` : 'transparent' }}>
+        <span style={{ marginLeft: 'auto', width: 24, height: 24, borderRadius: 6, display: 'grid', placeItems: 'center', color: C.muted, background: overlayBg(menu ?? 'idle') }}>
           <Ellipsis size={16} />
         </span>
       </div>

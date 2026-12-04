@@ -7,8 +7,8 @@ export const CHAT_TITLE = 'Weekly cost dashboard';
 /** What the user asks for, typed into the agent's input. */
 export const PROMPT = 'Show me cost per model this week, total spend and the priciest traces';
 export const TYPE_CPS = 36;
-/** The CTA slide's shorter version of the same request. */
-export const CTA_PROMPT = 'Show me cost per model this week';
+/** What the CTA slide's input holds. */
+export const CTA_PROMPT = 'Hey Laminar Agent, build me a dashboard';
 
 /** The agent's steps, in order (real tool names from lmnr-private's agent). */
 export const STEPS: { kind: 'thought' | 'tool'; name: string }[] = [

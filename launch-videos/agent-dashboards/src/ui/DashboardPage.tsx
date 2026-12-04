@@ -2,6 +2,7 @@ import { ChevronRight, ChevronsUpDown, Copy, FolderInput, PanelLeft, Pen, Plus, 
 import type { CSSProperties, ReactNode } from 'react';
 import { DASHBOARD } from '../data';
 import { ChartCard, HBarChart, LineChart, TableChart, ValueChart } from './Charts';
+import { overlayBg, type ClickState } from './Cursor';
 import { C, L } from './theme';
 
 const outline: CSSProperties = {
@@ -63,8 +64,8 @@ function DashboardControls() {
   );
 }
 
-/** DropdownMenuContent (w-32, align end) under a chart's "More options". `hover` highlights Edit. */
-function ChartMenu({ x, y, hover }: { x: number; y: number; hover: number }) {
+/** DropdownMenuContent (w-32, align end) under a chart's "More options". `edit` is the Edit item's hover/press. */
+function ChartMenu({ x, y, edit }: { x: number; y: number; edit: ClickState }) {
   const items: [ReactNode, string][] = [
     [<Pen size={14} />, 'Rename'],
     [<SquarePen size={14} />, 'Edit'],
@@ -86,7 +87,7 @@ function ChartMenu({ x, y, hover }: { x: number; y: number; hover: number }) {
             borderRadius: 4,
             fontSize: 14,
             color: label === 'Delete' ? '#e5534b' : C.fg,
-            background: label === 'Edit' && hover ? `rgba(255,255,255,${0.08 * hover})` : 'transparent',
+            background: label === 'Edit' ? overlayBg(edit) : 'transparent',
           }}
         >
           {icon}
@@ -102,9 +103,9 @@ export const MENU_EDIT_Y = 30 + 15 + 4; // Edit row centre, below the menu's top
 
 /**
  * The dashboard: empty until the agent's charts land (`shown` of them, in L.charts order), then the grid.
- * `menu` opens the line chart's "More options" (0 closed, 1 open), `editHover` lights its Edit item.
+ * `menuBtn` is the line chart's "More options" button state, `menuOpen` opens its menu, `edit` is the Edit item's.
  */
-export function DashboardPage({ shown, menu, editHover, lineDraw }: { shown: number; menu: number; editHover: number; lineDraw: number }) {
+export function DashboardPage({ shown, menuBtn, menuOpen, edit, lineDraw }: { shown: number; menuBtn: ClickState; menuOpen: boolean; edit: ClickState; lineDraw: number }) {
   const { charts } = L;
   const menuAt = { x: charts.perModel.x + charts.perModel.w - 12, y: charts.perModel.y + 12 + 24 + 4 };
   return (
@@ -120,11 +121,11 @@ export function DashboardPage({ shown, menu, editHover, lineDraw }: { shown: num
       )}
       {shown >= 1 && (
         <ChartCard name="Total spend" box={charts.total}>
-          <ValueChart size={36} />
+          <ValueChart size={44} />
         </ChartCard>
       )}
       {shown >= 2 && (
-        <ChartCard name="Cost per model" box={charts.perModel} menu={menu}>
+        <ChartCard name="Cost per model" box={charts.perModel} menu={menuBtn}>
           <LineChart w={charts.perModel.w - 26} h={charts.perModel.h - 26 - 30} draw={lineDraw} />
         </ChartCard>
       )}
@@ -138,7 +139,7 @@ export function DashboardPage({ shown, menu, editHover, lineDraw }: { shown: num
           <TableChart />
         </ChartCard>
       )}
-      {menu > 0 && <ChartMenu x={menuAt.x} y={menuAt.y} hover={editHover} />}
+      {menuOpen && <ChartMenu x={menuAt.x} y={menuAt.y} edit={edit} />}
     </>
   );
 }

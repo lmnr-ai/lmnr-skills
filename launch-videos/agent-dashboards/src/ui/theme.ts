@@ -43,10 +43,11 @@ export const CHART = ['#2f6dda', '#7730e5', '#31ae80', '#d64644'];
 export const SQLC = { text: '#d4d4d4', keyword: '#c586c0', string: '#ce9178', number: '#b5cea8', ident: '#9cdcfe' };
 
 /**
- * App layout (project layout.tsx): 13.5rem sidebar, the content card inset 8px from the top with a 28px bottom
- * bar under it, and the agent column (420px default) as a flex sibling of the page inside the card.
+ * App layout (project layout.tsx): the sidebar collapsed to its 3rem icon rail (collapsible="icon"), the content
+ * card inset 8px from the top with a 28px bottom bar under it, and the agent column (420px default) as a flex
+ * sibling of the page inside the card.
  */
-const SIDEBAR = 216;
+const SIDEBAR = 48;
 const CARD = { x0: SIDEBAR, y0: 8, x1: 1440, y1: 872 };
 const PANEL_W = 420;
 const PAGE = { x0: CARD.x0 + 1, x1: CARD.x1 - PANEL_W }; // the page column, left of the agent

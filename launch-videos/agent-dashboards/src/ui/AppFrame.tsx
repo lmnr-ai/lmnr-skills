@@ -1,4 +1,4 @@
-import { Bell, Book, CalendarDays, ChevronsUpDown, Database, FlaskConical, GitBranch, GitFork, LayoutDashboard, Pen, PlayCircle, Radio, Rows4, Settings, SquareTerminal, type LucideIcon } from 'lucide-react';
+import { Book, CalendarDays, Database, FlaskConical, GitBranch, GitFork, LayoutDashboard, Pen, PlayCircle, Radio, Rows4, Settings, SquareTerminal, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { staticFile } from 'remotion';
 import { PROJECT } from '../data';
@@ -49,32 +49,24 @@ const MENUS: { label?: string; items: Item[] }[] = [
   { label: 'Settings', items: [{ name: 'Settings', icon: Settings }] },
 ];
 
+/**
+ * The sidebar collapsed to its icon rail (components/ui/sidebar.tsx, collapsible="icon"): the project button shows
+ * its initial in a bordered square, group labels hide, every item is a 32px icon button.
+ */
 function Sidebar({ active }: { active: string }) {
+  const btn: CSSProperties = { width: 32, height: 32, boxSizing: 'border-box', borderRadius: 6, display: 'grid', placeItems: 'center', flexShrink: 0 };
   return (
-    <div style={{ position: 'absolute', left: 0, top: 0, width: L.sidebar, height: SCREEN.h, background: C.sidebar, padding: '8px 8px', boxSizing: 'border-box' }}>
-      <div style={{ height: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 8px', fontSize: 14, fontWeight: 500, color: C.fg }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {PROJECT} <ChevronsUpDown size={14} color={C.muted} />
-        </span>
-        <Bell size={16} color={C.fg2} />
-      </div>
-      <div style={{ marginTop: 12 }}>
+    <div style={{ position: 'absolute', left: 0, top: 0, width: L.sidebar, height: SCREEN.h, background: C.sidebar, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 6, boxSizing: 'border-box' }}>
+      <div style={{ ...btn, border: `1px solid ${C.s500}`, fontSize: 14, fontWeight: 500, color: C.fg }}>{PROJECT.at(0)?.toUpperCase()}</div>
+      <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         {MENUS.map((g, gi) => (
-          <div key={gi} style={{ paddingTop: gi > 0 ? 16 : 0 }}>
-            {g.label && <div style={{ height: 28, display: 'flex', alignItems: 'center', padding: '0 8px', fontSize: 12, fontWeight: 500, color: C.muted }}>{g.label}</div>}
+          <div key={gi} style={{ paddingTop: gi > 0 ? 16 : 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {g.items.map((it) => {
               const on = it.name === active;
               const Icon = it.icon;
               return (
-                <div
-                  key={it.name}
-                  style={{ height: 30, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', borderRadius: 6, fontSize: 14, color: on ? C.fg : C.fg2, background: on ? C.e2 : 'transparent' }}
-                >
+                <div key={it.name} style={{ ...btn, color: on ? C.fg : C.fg2, background: on ? C.e2 : 'transparent' }}>
                   {Icon === 'mark' ? <MarkIcon /> : <Icon size={16} />}
-                  <span style={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-                    {it.name}
-                    {it.badge && <span style={{ fontSize: 9, fontWeight: 500, lineHeight: '12px', color: C.primary }}>{it.badge}</span>}
-                  </span>
                 </div>
               );
             })}
@@ -89,7 +81,7 @@ function Sidebar({ active }: { active: string }) {
 function BottomBar({ agentOpen }: { agentOpen: boolean }) {
   const link: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, height: 24, padding: '0 8px', fontSize: 12, fontWeight: 500, color: C.muted };
   return (
-    <div style={{ position: 'absolute', left: L.sidebar, right: 0, top: L.card.y1, height: SCREEN.h - L.card.y1, display: 'flex', alignItems: 'center', gap: 4, paddingRight: 12 }}>
+    <div style={{ position: 'absolute', left: L.sidebar, right: 0, top: L.card.y1, height: SCREEN.h - L.card.y1, display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px 0 8px' }}>
       <span style={{ paddingLeft: 8, marginRight: 12 }}>
         <span style={{ ...masked('laminar-wordmark.svg', 76, 13.3, 'rgba(181,181,181,0.4)'), transform: 'translate(-4px,-1.5px)' }} />
       </span>

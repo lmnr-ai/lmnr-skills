@@ -4,6 +4,7 @@ import { DASHBOARD, SQL } from '../data';
 import { MONO } from '../fonts';
 import { BarChart, LineChart } from './Charts';
 import { PageHeader } from './DashboardPage';
+import { overlayBg, type ClickState } from './Cursor';
 import { C, L, SQLC } from './theme';
 
 // components/dashboards/editor: the chart editor's two panes inside the page's px-4 pb-4.
@@ -75,7 +76,7 @@ function ColumnSelect({ name, value, type }: { name: string; value: string; type
   );
 }
 
-function Settings({ type, pressBar }: { type: number; pressBar: number }) {
+function Settings({ type, bar }: { type: number; bar: ClickState }) {
   return (
     <div style={{ position: 'absolute', left: SET.x, top: BOX.y0 + PAD, width: SET.w, display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* editor-mode-tabs.tsx: Standard | Advanced (the agent's charts open in Advanced) */}
@@ -112,7 +113,7 @@ function Settings({ type, pressBar }: { type: number; pressBar: number }) {
                   color: on ? C.primary : C.muted,
                   fontSize: 12,
                   fontWeight: 500,
-                  transform: i === 1 ? `scale(${1 - 0.06 * pressBar})` : undefined,
+                  backgroundImage: i === 1 ? `linear-gradient(${overlayBg(bar)}, ${overlayBg(bar)})` : undefined,
                 }}
               >
                 <Icon size={20} />
@@ -181,7 +182,7 @@ function Preview({ type, grow }: { type: number; grow: number }) {
 }
 
 /** The chart editor for "Cost per model": settings and SQL on the left, the preview on the right. */
-export function EditorPage({ type, pressBar, grow }: { type: number; pressBar: number; grow: number }) {
+export function EditorPage({ type, bar, grow }: { type: number; bar: ClickState; grow: number }) {
   return (
     <>
       <PageHeader crumbs={['Dashboards', DASHBOARD, 'Cost per model']} />
@@ -194,7 +195,7 @@ export function EditorPage({ type, pressBar, grow }: { type: number; pressBar: n
       </div>
       <div style={{ position: 'absolute', left: BOX.x0 + 1, top: BOX.y0 + 1, width: SPLIT - BOX.x0 - 1, height: BOX.y1 - BOX.y0 - 2, overflow: 'hidden' }}>
         <div style={{ position: 'absolute', left: -BOX.x0 - 1, top: -BOX.y0 - 1 }}>
-          <Settings type={type} pressBar={pressBar} />
+          <Settings type={type} bar={bar} />
         </div>
       </div>
       <Footer />

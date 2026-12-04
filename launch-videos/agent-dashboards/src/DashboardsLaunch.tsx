@@ -1,16 +1,16 @@
 import { AbsoluteFill, Audio, Img, staticFile, useCurrentFrame } from 'remotion';
 import { CTA_PROMPT } from './data';
 import { DISPLAY, INTER, MONO } from './fonts';
-import { countUp, ease, fitCam, FPS, press, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
+import { countUp, ease, fitCam, FPS, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
 import { STYLE } from './look';
 import { MUSIC, type Music } from './music';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
 import { AgentPanel, Composer, SEND } from './ui/AgentPanel';
 import { AppFrame } from './ui/AppFrame';
-import { Cursor } from './ui/Cursor';
+import { clickState, Cursor } from './ui/Cursor';
 import { DashboardPage, editItem, menuButton } from './ui/DashboardPage';
 import { EDITOR_FRAME, EditorPage, typeButton } from './ui/EditorPage';
-import { L, SCREEN } from './ui/theme';
+import { C, L, SCREEN } from './ui/theme';
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
 const hold = (t: number, v: Cam): Key<Cam> => ({ t, v });
@@ -19,8 +19,7 @@ const CAM = {
   app: { x: 720, y: 450, s: 1.2 }, // the whole window
   input: { x: 1180, y: 680, s: 2.4 }, // the agent's input
   steps: { x: 1180, y: 230, s: 2.4 }, // the request and the agent's steps
-  dashboard: { x: 830, y: 372, s: 1.55 }, // the charts and the agent panel together
-  value: { x: 380, y: 212, s: 2.6 }, // the Value chart
+  dashboard: { x: 745, y: 400, s: 1.36 }, // the charts and the agent panel together
   menu: { x: 880, y: 190, s: 2.8 }, // the line chart's "More options"
   editor: { ...EDITOR_FRAME, s: 2.3 }, // type buttons, SQL, preview
 };
@@ -32,9 +31,7 @@ const UI_CAMERA = derived((): Key<Cam>[] => [
   move(T.clickSend + 1.15, CAM.steps),
   hold(T.pullBack, CAM.steps),
   move(T.pullBack + 1.0, CAM.dashboard),
-  hold(T.toValue, CAM.dashboard),
-  move(T.toValue + 1.1, CAM.value),
-  hold(T.toEdit, CAM.value),
+  hold(T.toEdit, CAM.dashboard),
   move(T.toEdit + 0.75, CAM.menu),
   hold(T.clickEdit + 0.1, CAM.menu),
   move(T.editorIn + 0.9, CAM.editor),
@@ -61,7 +58,6 @@ const CURSOR = derived((): Key<Vec>[] => {
     at(T.clickBar + 1.1, { x: bar.x + 60, y: bar.y + 90 }),
   ];
 });
-const CLICKS = derived(() => [T.clickSend, T.clickMenu, T.clickEdit, T.clickBar]);
 const cursorOpacity = (t: number) => Math.max(win(t, T.cursorToSend - 0.3, 0.3, T.clickSend + 0.8, 0.3), win(t, T.toEdit - 0.1, 0.3, T.clickBar + 1.3, 0.4));
 
 // ── Pieces ──────────────────────────────────────────────────────────────
@@ -86,7 +82,8 @@ function Screen({ t, band }: { t: number; band: number }) {
   const cursor = trackVec(t, CURSOR());
   const editor = t >= T.editorIn;
   const shown = t >= T.chartsIn ? countUp(t, T.chartsIn, T.chartGap, 4) : 0;
-  const menu = t >= T.clickMenu + 0.05 && t < T.editorIn ? 1 : 0;
+  const menuOpen = t >= T.clickMenu + 0.05 && t < T.editorIn;
+  const menuBtn = menuOpen && t >= T.clickMenu + 0.16 ? 'hover' : clickState(t, T.clickMenu - 0.1, T.clickMenu, T.clickMenu);
   return (
     <AbsoluteFill style={{ opacity: prog(t, 0, 0.5) }}>
       <div
@@ -105,14 +102,14 @@ function Screen({ t, band }: { t: number; band: number }) {
             active="Dashboards"
             page={
               editor ? (
-                <EditorPage type={t >= T.clickBar ? 1 : 0} pressBar={press(t, T.clickBar)} grow={prog(t, T.clickBar + 0.05, 0.35, ease.out)} />
+                <EditorPage type={t >= T.clickBar ? 1 : 0} bar={clickState(t, T.clickBar - 0.15, T.clickBar, T.clickBar + 0.35)} grow={prog(t, T.clickBar + 0.05, 0.35, ease.out)} />
               ) : (
-                <DashboardPage shown={shown} menu={menu} editHover={t >= T.clickEdit - 0.15 ? 1 : 0} lineDraw={1} />
+                <DashboardPage shown={shown} menuBtn={menuBtn} menuOpen={menuOpen} edit={clickState(t, T.clickEdit - 0.1, T.clickEdit, T.editorIn)} lineDraw={1} />
               )
             }
-            agent={<AgentPanel t={t} sendPress={press(t, T.clickSend)} />}
+            agent={<AgentPanel t={t} send={clickState(t, T.clickSend - 0.35, T.clickSend, T.clickSend)} />}
           />
-          <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
+          <Cursor x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} />
         </div>
       </div>
     </AbsoluteFill>
@@ -125,7 +122,7 @@ function Screen({ t, band }: { t: number; band: number }) {
  */
 const CTA_W = L.panelW - 16;
 function CtaCard({ t }: { t: number }) {
-  const S = 2.7;
+  const S = 1.9;
   const push = 1 + 0.035 * prog(t, T.ctaIn, T.titleIn - T.ctaIn, ease.inOut);
   const send = { x: CTA_W - 1 - 8 - 14, y: 72.75 - 1 - 8 - 14 };
   const cur = trackVec(t, [
@@ -133,19 +130,19 @@ function CtaCard({ t }: { t: number }) {
     { t: T.ctaIn + 0.25, v: { x: CTA_W + 50, y: 140 } },
     { t: T.ctaClick - 0.1, v: { x: send.x + 2, y: send.y + 3 }, ease: ease.camera },
   ]);
-  const p = press(t, T.ctaClick);
   return (
     <AbsoluteFill style={{ background: '#1a1a1a', display: 'grid', placeItems: 'center' }}>
       <div style={{ transform: `scale(${S * push})`, position: 'relative', width: CTA_W, fontFamily: INTER, WebkitFontSmoothing: 'antialiased' }}>
-        <Composer t={t} text={CTA_PROMPT} running={false} sendPress={p} sendHover={t > T.ctaClick - 0.3 ? 1 : 0} />
-        <Cursor t={t} x={cur.x} y={cur.y} opacity={win(t, T.ctaIn + 0.1, 0.25, T.titleIn, 0.01)} clicks={[T.ctaClick]} />
+        {/* fill lighter than the grey around it, border darker (the in-app colours swapped) */}
+        <Composer t={t} text={CTA_PROMPT} running={false} send={clickState(t, T.ctaClick - 0.1, T.ctaClick)} fill={C.s450} border={C.s350} />
+        <Cursor x={cur.x} y={cur.y} opacity={win(t, T.ctaIn + 0.1, 0.25, T.titleIn, 0.01)} />
       </div>
     </AbsoluteFill>
   );
 }
 
 /**
- * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first the docs URL (General Sans 500,
+ * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first laminar.sh (General Sans 500,
  * 78 px), then the Laminar logo (252.9 × 43.9 at 720p → ×1.5).
  */
 function EndCards({ t }: { t: number }) {
@@ -155,7 +152,7 @@ function EndCards({ t }: { t: number }) {
       {logo ? (
         <Img src={staticFile('conclusion-logo.svg')} style={{ display: 'block', width: 252.927 * 1.5, height: 43.907 * 1.5 }} />
       ) : (
-        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/docs/platform/dashboards</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh</span>
       )}
     </AbsoluteFill>
   );

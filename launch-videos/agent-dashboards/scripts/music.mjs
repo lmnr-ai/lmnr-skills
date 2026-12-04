@@ -6,9 +6,9 @@
 //   VS Chamber Orchestra Community Edition strings (CC0)
 //
 // Every track follows the same plan, keyed to the agent-dashboards beats (seconds):
-//   0–3.6 typing the request · 3.6 send → steps, riser into 6.7 the charts landing (the lift) · 8.8 Value chart
-//   12.5 editor (melody) · 14.7 switch to Bar (full) · CTA slide 16.9 (busy parts stop, accent on its click 18.1)
-//   end cards 19.6 (final chord) → 25.6
+//   0–3.6 typing the request · 3.6 send → steps, riser into 6.7 the charts landing (the lift) · 8.7 to the menu
+//   10.1 editor (melody) · 12.3 switch to Bar (full) · CTA slide 14.5 (busy parts stop, accent on its click 15.7)
+//   end cards 17.2 (final chord) → 23.2
 import { execFileSync } from 'node:child_process';
 
 // System ffmpeg if there is one, else the binary that ships with Remotion.
@@ -25,15 +25,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SR = 48000;
-const END = 25.6;
+const END = 23.2;
 const N = Math.ceil(END * SR);
 const SRC = path.resolve('sound-sources');
 const OUT = path.resolve('public/music');
 fs.mkdirSync(OUT, { recursive: true });
 
 // Cue points (from timeline.ts). A showcase has no world: `fix` and `world` are the charts landing (T.chartsIn),
-// `sandbox` the Value close-up, `pr` the editor, `evals` the switch to Bar.
-const CUE = { click: 3.6, fix: 6.7, world: 6.7, sandbox: 8.8, pr: 12.5, evals: 14.7, cta: 16.9, ctaClick: 18.1, card: 19.6, logo: 22.6 };
+// `sandbox` the move to the chart's menu, `pr` the editor, `evals` the switch to Bar.
+const CUE = { click: 3.6, fix: 6.7, world: 6.7, sandbox: 8.7, pr: 10.1, evals: 12.3, cta: 14.5, ctaClick: 15.7, card: 17.2, logo: 20.2 };
 
 // ── Samples ───────────────────────────────────────────────────────────────
 const cache = new Map();

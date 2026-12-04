@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CHAT_TITLE, DASHBOARD, PROMPT, REPLY_AFTER, STEPS, TYPE_CPS } from '../data';
 import { prog, typed } from '../lib/anim';
 import { T } from '../timeline';
+import { type ClickState } from './Cursor';
 import { C, L } from './theme';
 
 const spin = (t: number): CSSProperties => ({ transform: `rotate(${(t * 360 * 1.1) % 360}deg)`, display: 'block' });
@@ -78,10 +79,28 @@ function ContextBadge() {
 }
 
 /** The input (agent-chat-view.tsx): rounded-xl, surface-up, the text above a round send button. */
-export function Composer({ text, running, sendPress = 0, sendHover = 0, t }: { text: string; running: boolean; sendPress?: number; sendHover?: number; t: number }) {
+/** Send button (default variant): primary/90, solid primary on hover, a shade darker while pressed. */
+const SEND_BG: Record<ClickState, string> = { idle: 'rgba(208,117,78,0.9)', hover: '#d0754e', active: '#b8643f' };
+
+export function Composer({
+  text,
+  running,
+  send = 'idle',
+  t,
+  fill,
+  border,
+}: {
+  text: string;
+  running: boolean;
+  send?: ClickState;
+  t: number;
+  /** Overrides for the CTA slide, where the input sits on the end-card grey. */
+  fill?: string;
+  border?: string;
+}) {
   const caret = text.length > 0 && !running && Math.floor(t * 2) % 2 === 0;
   return (
-    <div style={{ position: 'relative', zIndex: 2, borderRadius: 12, border: `1px solid ${C.s450}`, background: text ? C.s350 : C.s300, padding: 8 }}>
+    <div style={{ position: 'relative', zIndex: 2, borderRadius: 12, border: `1px solid ${border ?? C.s450}`, background: fill ?? (text ? C.s350 : C.s300), padding: 8 }}>
       <div style={{ padding: '2px 6px 0', fontSize: 14, lineHeight: '22.75px', minHeight: 22.75, color: text ? C.fg : 'rgba(133,133,133,0.6)' }}>
         {text || 'Ask about traces, costs, errors, evaluations, clusters...'}
         {caret && <span style={{ display: 'inline-block', width: 1.5, height: 17, background: C.fg, marginLeft: 1, verticalAlign: -3 }} />}
@@ -97,12 +116,11 @@ export function Composer({ text, running, sendPress = 0, sendHover = 0, t }: { t
               width: 28,
               height: 28,
               borderRadius: 14,
-              background: C.primary,
+              background: SEND_BG[send],
               opacity: text ? 1 : 0.5,
               display: 'grid',
               placeItems: 'center',
               color: '#fff',
-              transform: `scale(${1 + 0.05 * sendHover - 0.1 * sendPress})`,
             }}
           >
             <ArrowUp size={14} />
@@ -117,7 +135,7 @@ export function Composer({ text, running, sendPress = 0, sendHover = 0, t }: { t
 export const SEND = { x: 1440 - 8 - 1 - 8 - 14, y: L.card.y1 - 1 - 8 - 20 - 1 - 8 - 14 };
 
 /** components/agent/private/agent-panel-view.tsx in the 420px column, driven by the film's beats. */
-export function AgentPanel({ t, sendPress }: { t: number; sendPress: number }) {
+export function AgentPanel({ t, send }: { t: number; send: ClickState }) {
   const sent = t >= T.clickSend;
   const text = sent ? '' : typed(PROMPT, t, T.typeStart, TYPE_CPS);
   const running = sent && t < T.reply + 1.2;
@@ -159,7 +177,7 @@ export function AgentPanel({ t, sendPress }: { t: number; sendPress: number }) {
 
       <div style={{ flexShrink: 0, padding: '0 8px 8px' }}>
         <ContextBadge />
-        <Composer t={t} text={text} running={running} sendPress={sendPress} sendHover={t > T.cursorToSend + 0.4 && !sent ? 1 : 0} />
+        <Composer t={t} text={text} running={running} send={send} />
         <span style={{ display: 'block', paddingTop: 4, fontSize: 12, lineHeight: '16px', textAlign: 'center', color: 'rgba(133,133,133,0.5)' }}>Laminar agent can make mistakes</span>
       </div>
     </div>
