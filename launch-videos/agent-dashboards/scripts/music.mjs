@@ -5,9 +5,10 @@
 //   Salamander Grand Piano (Alexander Holm, CC BY 3.0) — via Tonejs/audio
 //   VS Chamber Orchestra Community Edition strings (CC0)
 //
-// Every track follows the same plan, keyed to the v2 beats (seconds):
-//   0–3.5 issues · 3.5–11.6 report · 11.6 click → 12.65 zoom · world 12.65–34.35 · PR 34.35 · evals 41.55
-//   CTA slide 49.15 (busy parts stop, accent on its click 50.55) · end cards 51.95 (final chord) → 59.15
+// Every track follows the same plan, keyed to the agent-dashboards beats (seconds):
+//   0–3.6 typing the request · 3.6 send → steps, riser into 6.7 the charts landing (the lift) · 8.8 Value chart
+//   12.5 editor (melody) · 14.7 switch to Bar (full) · CTA slide 16.9 (busy parts stop, accent on its click 18.1)
+//   end cards 19.6 (final chord) → 25.6
 import { execFileSync } from 'node:child_process';
 
 // System ffmpeg if there is one, else the binary that ships with Remotion.
@@ -24,14 +25,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SR = 48000;
-const END = 59.15;
+const END = 25.6;
 const N = Math.ceil(END * SR);
 const SRC = path.resolve('sound-sources');
 const OUT = path.resolve('public/music');
 fs.mkdirSync(OUT, { recursive: true });
 
-// Cue points (from timeline.ts on branch v2).
-const CUE = { click: 3.5, fix: 11.6, world: 12.65, sandbox: 16.25, pr: 34.35, evals: 41.55, cta: 49.15, ctaClick: 50.55, card: 51.95, logo: 55.55 };
+// Cue points (from timeline.ts). A showcase has no world: `fix` and `world` are the charts landing (T.chartsIn),
+// `sandbox` the Value close-up, `pr` the editor, `evals` the switch to Bar.
+const CUE = { click: 3.6, fix: 6.7, world: 6.7, sandbox: 8.8, pr: 12.5, evals: 14.7, cta: 16.9, ctaClick: 18.1, card: 19.6, logo: 22.6 };
 
 // ── Samples ───────────────────────────────────────────────────────────────
 const cache = new Map();
