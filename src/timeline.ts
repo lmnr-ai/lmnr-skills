@@ -4,101 +4,45 @@ import tuned from './timings.json';
  * Every beat of the film, in seconds. Scenes read these, never literals.
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
- * Chapters:
- *   product  0 – 18.2   light UI "screen recording": cluster report → Fix → agent panel
- *   world   18.2 – 61.0   dark-grid visualization: sandboxes, production parity, PR
- *   evals   61.0 – 74.0     back to the UI: agent's PR message → eval runs page
- *   title   74.0 – 81.0     "Auto-evals" / "on Laminar"
+ * A showcase: product moments only, then end cards.
+ *   product  0 – 17.6     the Agent versions page: agents and versions, traffic, open v3, its release, diffs, PR
+ *   end     17.6 – 24.4   "laminar.sh/docs/tracing/agent-versions", then the Laminar logo (hard cuts)
  */
 export const T = {
-  // ── Product: cluster report ───────────────────────────────
+  // ── Product ───────────────────────────────────────────────
   introIn: 0.0,
-  clustersIn: 0.4, // "Laminar detects issues…": the clusters appear one at a time (hard cut each)
-  clusterGap: 0.12,
-  cursorToCluster: 0.8,
-  clickCluster: 1.4,
-  reportIn: 1.55,
-  chartGrow: 1.9,
-  zoomReport: 3.3, // push in on "what went wrong"
-  highlightCause: 4.3,
-  pullBack: 6.6,
-
-  // ── Product: Fix with evals ───────────────────────────────
-  clickFixEvals: 7.6,
-  panelIn: 7.7,
-  promptIn: 8.0,
-  stepsStart: 8.4,
-  stepGap: 0.2,
-  agentText: 10.4,
-  sandboxStep: 11.3,
-  zoomSpinner: 11.5,
-
-  // ── World ─────────────────────────────────────────────────
-  irisIn: 12.3, // spinner match-cut into the dark grid
-  worldStart: 12.3,
-  evalsWrite: 12.7, // "…and writes evals": the eval tasks appear as a list, one per eval file in the PR
-  sandboxIn: 15.9, // "Each eval task runs…": one task opens up, the others leave
-  sandboxSplit: 17.3, // …and it morphs into the eval sandbox
-
-  parityIn: 18.8, // production vs sandbox
-  parityQuestion: 20.0,
-
-  dbIn: 21.8, // 1. self-hosted services
-  seedPour: 22.6,
-
-  twinsIn: 25.6, // 2. twins
-  twinsMove: 26.4,
-
-  toolsIn: 29.4, // 3. learned tool responses
-  toolsLearn: 30.0,
-  toolsReplay: 31.4,
-  parityMatch: 32.8,
-
-  evalsRed: 33.4, // the fix, proven
-  fixApplied: 33.8,
-  evalsGreen: 34.0,
-  prCard: 34.0,
-  prEvals: 35.0, // "The eval cases…": evals/ and fixtures/ fill the file tree line by line
-  prFix: 36.6, // "…and the fix…": src/ files and the diff, line by line
-  prChrome: 38.0, // "…are in a PR": repo header, title and tabs slide down from the top
-
-  irisOut: 39.0, // PR card lands back in the agent panel
-
-  // ── Evals UI ──────────────────────────────────────────────
-  uiReturn: 39.0,
-  prMessage: 39.0,
-  clickEvalLink: 41.0,
-  evalPageIn: 41.2,
-  evalBars: 41.7,
-  evalRows: 42.2,
-  evalZoom: 43.4,
-  evalsOut: 48.4,
+  agentsIn: 0.4, // "Every agent…": the Agents list, one by one (hard cut)
+  listGap: 0.12, // a spacing, not a moment: list it in the editor's NOT_TIMES
+  versionsIn: 1.35, // "…and every version, in one place.": v3, v2, v1, one by one (hard cut)
+  toChart: 2.9, // camera onto the chart
+  chartGrow: 3.3, // "See how much traffic each version served.": bars grow, coloured by version
+  toClick: 5.5, // tight on v3's row
+  clickV3: 6.4, // "Open one"
+  toRelease: 6.95, // "to see the release it shipped in,": v3's Models and Releases, under its row
+  scrollDiff: 9.3, // "exactly what changed in the prompt": scroll to the system prompt diff
+  toTools: 11.6, // "and in the tools,": the tools diff, escalate_to_human added
+  toPr: 13.6, // "and the PR behind it.": v3's PR link, hovered, held to the cut
+  prHover: 14.5,
 
   // ── End cards (hard cuts, as in the Signals video) ────────
-  titleIn: 48.8, // "laminar.sh/evals"
-  titleSub: 52.4, // the Laminar logo
-  end: 56.0,
+  titleIn: 17.6, // "laminar.sh/docs/tracing/agent-versions"
+  titleSub: 21.0, // the Laminar logo
+  end: 24.4,
 };
 
-/** Script lines from LAM-2617, shown as subtitles until the voiceover lands. */
+/** The script: on-screen text in the main cut, subtitles in the voiceover cut. */
 export type Subtitle = { start: number; end: number; text: string };
 
 /** 'subtitles': boxed subtitles for a voiceover cut. 'text': on-screen text for watching without sound. */
 export type Variant = 'subtitles' | 'text';
 export const SUBTITLES: Subtitle[] = [
-  { start: 0.3, end: 3.0, text: 'Laminar detects issues in your agent traces.' },
-  { start: 3.2, end: 6.3, text: 'See what went wrong and why.' },
-  { start: 8.3, end: 10.9, text: 'Laminar makes a fix' }, // over the agent's fix steps → "Fix complete."
-  { start: 12.6, end: 15.6, text: 'and writes evals.' }, // as the eval tasks appear (T.evalsWrite)
-  { start: 15.8, end: 18.6, text: 'Each eval task runs in an isolated sandbox.' },
-  { start: 18.8, end: 21.6, text: 'Laminar makes the sandbox match production.' },
-  { start: 21.8, end: 25.3, text: 'Postgres and ClickHouse run in the sandbox with seed data.' },
-  { start: 25.6, end: 29.1, text: 'Slack, Linear, GitHub and Gmail use twins that mock real APIs.' },
-  { start: 29.4, end: 32.9, text: 'Tool calls replay responses learned from production.' },
-  { start: 34.9, end: 36.4, text: 'The eval cases' }, // T.prEvals: eval files fill the tree
-  { start: 36.5, end: 37.9, text: 'and the fix' }, // T.prFix: src/ files and the diff
-  { start: 38.0, end: 40.6, text: 'are in a PR.' }, // T.prChrome: the PR header slides in
-  { start: 41.2, end: 48.2, text: 'And the eval runs are ready on Laminar.' },
+  { start: 0.4, end: 2.9, text: 'Every agent and every version, in one place.' }, // T.agentsIn, T.versionsIn
+  { start: 3.2, end: 5.5, text: 'See how much traffic each version served.' }, // T.chartGrow
+  { start: 5.8, end: 6.9, text: 'Open one' }, // T.clickV3
+  { start: 7.1, end: 9.1, text: 'to see the release it shipped in,' }, // T.toRelease
+  { start: 9.4, end: 11.5, text: 'exactly what changed in the prompt' }, // T.scrollDiff
+  { start: 11.7, end: 13.4, text: 'and in the tools,' }, // T.toTools
+  { start: 13.7, end: 17.6, text: 'and the PR behind it.' }, // T.toPr, held to the cut
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

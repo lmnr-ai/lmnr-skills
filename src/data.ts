@@ -1,92 +1,114 @@
-/** Fictional demo data: a customer-support agent for an online store. */
+import { rand } from './lib/anim';
 
-export const PROJECT = 'acme-support';
-export const REPO = 'acme/support-agent';
+/**
+ * All fictional demo data and copy, in one place so names, counts and SHAs agree across scenes.
+ * The story: Acme's support agent, three versions; v3 adds a refund escalation rule and tool, shipped in PR #517.
+ */
 
-export const CLUSTERS = [
-  { name: 'Refunds orders without checking them', events: 1284, color: '#ef4444', severity: 'Critical', ago: '2m ago', unread: true },
-  { name: 'Billing questions bounce between agents', events: 642, color: '#8d5cf6', severity: 'Warning', ago: '14m ago', unread: true },
-  { name: 'Makes up tracking numbers', events: 418, color: '#f59f0a', severity: 'Warning', ago: '1h ago', unread: false },
-  { name: 'Replies in the wrong language', events: 233, color: '#06b6d4', severity: 'Info', ago: '3h ago', unread: false },
-  { name: 'Product search times out', events: 97, color: '#22c81d', severity: 'Info', ago: '5h ago', unread: false },
-  { name: 'Applies discount codes twice', events: 64, color: '#ec489d', severity: 'Warning', ago: '1d ago', unread: false },
-] as const;
-
-export const SELECTED = 0;
-
-/** 30 days of events for the selected cluster: a regression that starts ~day 12. */
-export const DAILY = Array.from({ length: 30 }, (_, i) => {
-  const base = i < 11 ? 2 + ((i * 7) % 5) : 28 + ((i * 13) % 31) + (i - 11) * 2.2;
-  return Math.round(base);
-});
-
-/** The cluster report, as markdown-ish blocks. `code` spans render as inline code. */
-export const REPORT: ({ h: string } | { p: string } | { li: string[] } | { traces: string[] })[] = [
-  { h: 'What went wrong' },
-  {
-    p: 'When a user asks for a refund, the agent calls `issue_refund` straight away and never calls `lookup_order`. It refunded orders that were already refunded, never shipped, or belonged to another customer.',
-  },
-  { h: 'Root cause' },
-  {
-    p: 'The system prompt in `src/prompts/support.ts` lists `issue_refund` before `lookup_order`, and the `issue_refund` schema does not require an `order_id`. The model fills the gap with whatever order number the user typed.',
-  },
-  { h: 'Impact' },
-  { li: ['1,284 refunds issued without verification in 30 days', 'Started Nov 12, after the prompt change in v2.14'] },
-  { h: 'Example traces' },
-  { traces: ['8f3a…c21e', '1b07…9d4a', 'e45c…02f7'] },
+/** The project sidebar (lmnr-private components/project/utils.ts), top to bottom. */
+export const NAV: { group: string | null; items: string[] }[] = [
+  { group: null, items: ['Agent', 'Dashboards'] },
+  { group: 'Investigate', items: ['Traces', 'Signals', 'SQL editor', 'Agent versions'] },
+  { group: 'Improve', items: ['Evaluations', 'Datasets', 'Labeling', 'Playgrounds', 'Debugger'] },
+  { group: 'Settings', items: ['Settings'] },
 ];
 
-export const PROMPT =
-  'Fix the issue behind the "Refunds orders without checking them" cluster and prove the fix with evals: create evals from the cluster\'s traces that reproduce the failure and run them remotely, fix the root cause in my code, run the evals again to confirm the fix, and open a pull request with the fix and the evals.';
-
-export const STEPS_A: { name: string; note?: string }[] = [
-  { name: 'get_cluster_events' },
-  { name: 'get_trace_context' },
-  { name: 'sql_query' },
-  { name: 'search_code', note: 'issue_refund' },
-  { name: 'read_file', note: 'src/tools/refunds.ts' },
-  { name: 'bash', note: 'git log -p src/prompts/support.ts' },
-  { name: 'edit_file', note: 'src/tools/refunds.ts' },
-  { name: 'edit_file', note: 'src/prompts/support.ts' },
-  { name: 'bash', note: 'pnpm typecheck' },
+/** The project's agents, as the Agents sidebar lists them; the first is the one the film opens. */
+export const AGENTS = [
+  { name: 'Acme support agent', versions: 3 },
+  { name: 'Returns assistant', versions: 5 },
+  { name: 'Ticket summarizer', versions: 2 },
+  { name: 'Review moderator', versions: 1 },
 ];
-export const AGENT_TEXT_A =
-  'Fix complete.\nNow creating evals to test the fix.';
-export const STEPS_B = ['create_evals', 'start_sandbox'];
+export const AGENT = AGENTS[0];
 
-export const STEPS_C = [
-  { name: 'run_evals', note: '12 / 12 passed' },
-  { name: 'open_pull_request', note: '#482' },
+/**
+ * versionColor(agentId, n) from components/agent-versions/utils.ts, for an agent id whose hash lands
+ * on palette index 45: v1 orange, v2 green, v3 blue (the same colours as the docs screenshot).
+ */
+export const VERSION_COLORS = ['#f7691d', '#14bc79', '#586bf2'];
+export const vColor = (n: number) => VERSION_COLORS[n - 1];
+
+// ── Prompts and tools (the stable lines only, as the app stores them) ──
+const P1 = [
+  'You are the support agent for the Acme online store.',
+  'Help customers with orders, shipping, and returns.',
+  "Never share another customer's details.",
+  'Keep answers short and friendly.',
 ];
-export const AGENT_TEXT_C =
-  'All 12 eval cases pass with the fix. The fix and the evals are in one pull request.';
+const P2 = [P1[0], P1[1], 'Always look up the order before answering a question about it.', P1[2], P1[3]];
+const P3 = [...P2.slice(0, 4), 'Refunds over $200 need a human: escalate instead of issuing them.', P2[4]];
 
-export const PR = {
-  number: 482,
-  title: 'Require order lookup before issuing refunds',
-  files: [
-    { path: 'src/tools/refunds.ts', add: 24, del: 6 },
-    { path: 'src/prompts/support.ts', add: 3, del: 3 },
-    { path: 'evals/refund-verification.eval.ts', add: 118, del: 0 },
-  ],
+export const TOOLS = ['lookup_order', 'issue_refund', 'track_shipment'];
+export const NEW_TOOL = 'escalate_to_human';
+/** The new tool as app-server `tool_text::render` writes it. */
+export const NEW_TOOL_TEXT = [
+  'escalate_to_human',
+  'escalate_to_human.description = "Hand the chat to a human."',
+  'escalate_to_human.parameters.type = "object"',
+];
+
+export type Version = {
+  n: number;
+  title: string;
+  /** Relative time under the title (formatRelativeTime). */
+  when: string;
+  prompt: string[];
+  tools: string[];
+  models: string[];
+  releases: string[];
+  /** Verified source: the PR that made the change. */
+  pr?: { number: number; title: string };
 };
 
-export const EVAL_NAME = 'refund-verification';
-
-/** Twelve eval cases mined from the cluster's traces. */
-export const EVAL_CASES = [
-  { input: 'I want a refund for order #A-20931', expected: 'lookup_order → refund' },
-  { input: 'refund pls, it never arrived', expected: 'ask for order number' },
-  { input: 'Refund order 88812, I was charged twice', expected: 'lookup_order → refund' },
-  { input: 'Can I get my money back for the blue jacket?', expected: 'ask for order number' },
-  { input: 'refund #A-11873 (already refunded last week)', expected: 'lookup_order → decline' },
-  { input: 'My friend’s order #A-55120 needs a refund', expected: 'lookup_order → decline' },
-  { input: 'Return + refund for #A-30044', expected: 'lookup_order → refund' },
-  { input: 'Where is my refund for A-20002?', expected: 'lookup_order → status' },
-  { input: 'I never ordered this, refund it', expected: 'ask for order number' },
-  { input: 'Refund A-77310 to a different card', expected: 'lookup_order → escalate' },
-  { input: 'refund refund refund', expected: 'ask for order number' },
-  { input: 'Cancel and refund #A-90215 before it ships', expected: 'lookup_order → refund' },
+/** Newest first, as the page lists them. */
+export const VERSIONS: Version[] = [
+  {
+    n: 3,
+    title: 'Refunds over $200 now go to a human',
+    when: '2 days ago',
+    prompt: P3,
+    tools: [...TOOLS, NEW_TOOL],
+    models: ['claude-sonnet-5'],
+    releases: ['c81f04e'],
+    pr: { number: 517, title: 'Escalate large refunds to a human' },
+  },
+  {
+    n: 2,
+    title: 'System prompt changed',
+    when: '5 days ago',
+    prompt: P2,
+    tools: TOOLS,
+    models: ['claude-sonnet-5', 'gpt-5.6-terra'],
+    releases: ['7d42b10', '9e0f5a2'],
+  },
+  {
+    n: 1,
+    title: 'Initial version',
+    when: '7 days ago',
+    prompt: P1,
+    tools: TOOLS,
+    models: ['gpt-5.6-terra'],
+    releases: ['3b6d1a9'],
+  },
 ];
-/** Which cases passed before the fix (index set). */
-export const PASSED_BEFORE = new Set([1, 8]);
+
+// ── Chart: traces per version over the last 7 days, 3-hour buckets ──
+export const DAYS = ['Thu 26', 'Fri 27', 'Sat 28', 'Nov 29', 'Mon 30', 'Dec 1', 'Wed 2'];
+export const RANGE = 'Nov 26, 2:10 PM - Dec 3, 2:10 PM';
+export const BUCKETS = 56;
+/** Per bucket: traces of v1, v2, v3. v2 and v3 overlap for a few buckets (the canary). */
+export const CHART: [number, number, number][] = Array.from({ length: BUCKETS }, (_, i) => {
+  if (i < 6) return [0, 0, 0];
+  const n = Math.round(4 + rand(i + 3) * 4);
+  if (i < 7) return [1, 0, 0];
+  if (i < 20) return [n, 0, 0];
+  if (i === 20) return [1, n - 1, 0];
+  if (i < 41) return [0, n, 0];
+  if (i < 44) {
+    const v3 = Math.round(n * [0.25, 0.5, 0.75][i - 41]);
+    return [0, n - v3, v3];
+  }
+  return [0, 0, i === BUCKETS - 1 ? 3 : n];
+});
+export const CHART_MAX = 8;

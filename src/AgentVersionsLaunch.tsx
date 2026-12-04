@@ -1,94 +1,84 @@
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
-import { DISPLAY, INTER, MONO } from './fonts';
-import { ease, fitCam, FPS, lerp, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
+import { DISPLAY, MONO } from './fonts';
+import { ease, fitCam, FPS, press, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
+import { STYLE } from './style';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
-import { AgentPanel, returnTargets, sandboxSpinnerPos } from './ui/AgentPanel';
-import { ClusterPage } from './ui/ClusterPage';
+import { AgentVersionsPage, PAGE, scrollTo, type PageState } from './ui/AgentVersionsPage';
 import { Cursor } from './ui/Cursor';
-import { EvalPage } from './ui/EvalPage';
-import { L, rowCenter, SCREEN } from './ui/theme';
-import { W } from './world/parts';
-import { World } from './world/World';
+import { SCREEN } from './ui/theme';
+
+// ── Page state ──────────────────────────────────────────────────────────
+/** Scrolled so v3's system prompt, tools diff and PR link are all inside the panel. */
+const DIFF_SCROLL = 370;
+
+const pageState = (t: number): PageState => ({
+  agentsAt: T.agentsIn,
+  chartAt: T.chartGrow,
+  versionsAt: T.versionsIn,
+  listGap: T.listGap,
+  expand: prog(t, T.clickV3 + 0.05, 0.45, ease.inOut),
+  scroll: scrollTo(t, T.scrollDiff, 0, DIFF_SCROLL),
+  hoverV3: win(t, T.clickV3 - 0.25, 0.15, T.clickV3 + 0.6, 0.3),
+  pressV3: press(t, T.clickV3, 0.2),
+  prHover: t >= T.prHover ? 1 : 0,
+});
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
-const SPIN = derived(() => sandboxSpinnerPos(T.sandboxStep + 0.5));
-const RET_ = derived(returnTargets);
+/** The whole page: the Agents list, the agent's chart and its versions. */
+const PAGE_CAM = { x: 744, y: 360, s: 1.5 };
+/** The traces-per-version chart. */
+const CHART_CAM = { x: 968, y: 300, s: 2.5 };
+/** Tight on v3's row for the click (its pill and title fill the frame). */
+const CLICK_CAM = { x: PAGE.v3Row(0).x - 60, y: PAGE.v3Row(0).y + 8, s: 3.4 };
+/** v3's row with its Models and Releases under it, as it opens. */
+const RELEASE_CAM = { x: 760, y: (PAGE.v3Row(0).y + PAGE.details('releases', 0) + 48) / 2, s: 2.6 };
+/** The system prompt diff, then the tools diff (the page scrolled by DIFF_SCROLL). */
+const PROMPT_CAM = { x: 994, y: PAGE.details('prompt', DIFF_SCROLL) + PAGE.promptH / 2, s: 2.7 };
+const TOOLS_CAM = { x: 994, y: PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH / 2, s: 2.7 };
+/** Tight on v3's PR link, the end of its tools diff above it. */
+const PR_CAM = { x: PAGE.pr(DIFF_SCROLL).x, y: PAGE.pr(DIFF_SCROLL).y - 30, s: 3.2 };
 
-const UI_CAMERA = derived((): Key<Cam>[] => {
-  const RET = RET_();
-  return [
-  { t: 0, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport + 1.2, v: { x: 850, y: 560, s: 1.62 }, ease: ease.camera },
-  // straight from the report to the button (no pull back in between)
-  { t: T.clickFixEvals - 1.1, v: { x: 850, y: 560, s: 1.62 } },
-  // tight on the preset "Fix and create evals" button for the click (the app's top edge stays at the frame's top)
-  { t: T.clickFixEvals - 0.1, v: { x: L.fixBtn.x, y: 180, s: 3.0 }, ease: ease.camera },
-  { t: T.panelIn, v: { x: L.fixBtn.x, y: 180, s: 3.0 } },
-  { t: T.panelIn + 1.0, v: { x: 840, y: 380, s: 1.6 }, ease: ease.camera },
-  { t: T.sandboxStep, v: { x: 840, y: 380, s: 1.6 } },
-  // Return from the world: tight on the PR link, then breathe out.
-  { t: T.irisOut, v: { x: RET.pr.x, y: RET.pr.y, s: 2.4 } },
-  { t: T.irisOut + 1.8, v: { x: 845, y: 470, s: 1.6 }, ease: ease.camera },
-  { t: T.evalPageIn, v: { x: 845, y: 470, s: 1.6 } },
-  { t: T.evalPageIn + 0.9, v: { x: 720, y: 450, s: 1.12 }, ease: ease.camera },
-  { t: T.evalZoom, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.evalZoom + 1.4, v: { x: 600, y: 270, s: 1.6 }, ease: ease.camera },
-  { t: T.evalsOut, v: { x: 600, y: 270, s: 1.6 } },
-  ];
-});
+const move = (t: number, v: Cam, d = 1.0): Key<Cam> => ({ t: t + d, v, ease: ease.camera });
+const UI_CAMERA = derived((): Key<Cam>[] => [
+  { t: 0, v: PAGE_CAM },
+  { t: T.toChart, v: PAGE_CAM },
+  move(T.toChart, CHART_CAM, 1.1), // "See how much traffic each version served."
+  { t: T.toClick, v: CHART_CAM },
+  { t: T.clickV3 - 0.15, v: CLICK_CAM, ease: ease.camera }, // "Open one"
+  { t: T.toRelease, v: CLICK_CAM },
+  move(T.toRelease, RELEASE_CAM), // "to see the release it shipped in,"
+  { t: T.scrollDiff, v: RELEASE_CAM },
+  move(T.scrollDiff, PROMPT_CAM, 1.1), // "exactly what changed in the prompt", as the page scrolls to it
+  { t: T.toTools, v: PROMPT_CAM },
+  move(T.toTools, TOOLS_CAM), // "and in the tools,"
+  { t: T.toPr, v: TOOLS_CAM },
+  move(T.toPr, PR_CAM), // "and the PR behind it.", held to the cut
+]);
+const uiCamera = (t: number): Cam => trackCam(t, UI_CAMERA());
 
-function uiCamera(t: number): Cam {
-  if (t >= T.sandboxStep && t < T.irisOut) {
-    // Zoom straight into the start_sandbox spinner until its empty centre is the whole frame (the spinner ring is
-    // 5.25 px in radius, so at s 600 it sits ~3000 px off screen): log-space scale, accelerating into the cut.
-    const from = trackCam(T.sandboxStep, UI_CAMERA());
-    const p = prog(t, T.zoomSpinner, T.irisIn + 0.35 - T.zoomSpinner, ease.in);
-    const s = Math.exp(lerp(Math.log(from.s), Math.log(600), p));
-    const f = prog(t, T.zoomSpinner, 0.75, ease.inOut); // centered on the spinner before the iris opens
-    const spin = SPIN();
-    return { x: lerp(from.x, spin.x, f), y: lerp(from.y, spin.y, f), s };
-  }
-  return trackCam(t, UI_CAMERA());
-}
-
-// ── Cursor path ─────────────────────────────────────────────────────────
+// ── Cursor ──────────────────────────────────────────────────────────────
 const at = (t: number, v: Vec, e = ease.camera): Key<Vec> => ({ t, v, ease: e });
-const CURSOR = derived((): Key<Vec>[] => {
-  const RET = RET_();
-  return [
-  at(0, { x: 900, y: 640 }),
-  at(T.cursorToCluster, { x: 900, y: 640 }),
-  at(T.clickCluster - 0.1, rowCenter(0)),
-  at(T.clickCluster + 0.5, rowCenter(0)),
-  at(T.clickCluster + 1.4, { x: 560, y: 600 }),
-  at(T.pullBack + 0.4, { x: 560, y: 600 }),
-  at(T.clickFixEvals - 0.1, L.fixBtn),
-  at(T.clickFixEvals + 0.3, L.fixBtn),
-  at(T.clickFixEvals + 1.2, { x: 760, y: 600 }),
-  // after return
-  at(T.irisOut, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 1.2, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 0.1, RET.link),
-  at(T.clickEvalLink + 0.4, RET.link),
-  at(T.clickEvalLink + 1.4, { x: 980, y: 700 }),
-  ];
-});
-const CLICKS = derived(() => [T.clickCluster, T.clickFixEvals, T.clickEvalLink]);
-
-function cursorOpacity(t: number) {
-  if (t < T.irisIn) return win(t, 0.6, 0.3, T.clickFixEvals + 1.0, 0.4);
-  return win(t, T.clickEvalLink - 1.6, 0.3, T.clickEvalLink + 1.0, 0.4);
-}
+const PR_LINK = { x: PAGE.pr(DIFF_SCROLL).x + 40, y: PAGE.pr(DIFF_SCROLL).y + 8 }; // just under the title, so it stays readable
+const CURSOR = derived((): Key<Vec>[] => [
+  at(0, { x: 1000, y: 640 }),
+  at(T.toClick, { x: 1000, y: 640 }),
+  at(T.clickV3 - 0.1, PAGE.v3Row(0)),
+  at(T.clickV3 + 0.35, PAGE.v3Row(0)),
+  at(T.clickV3 + 1.2, { x: 1120, y: 660 }),
+  at(T.prHover - 0.6, { x: PR_LINK.x + 140, y: PR_LINK.y + 70 }),
+  at(T.prHover, PR_LINK),
+]);
+const CLICKS = derived(() => [T.clickV3]);
+const cursorOpacity = (t: number) => Math.max(win(t, T.toClick, 0.3, T.clickV3 + 0.7, 0.4), prog(t, T.prHover - 0.6, 0.3));
 
 // ── Pieces ──────────────────────────────────────────────────────────────
 function Backdrop() {
   return (
-    <AbsoluteFill style={{ background: W.bg }}>
+    <AbsoluteFill style={{ background: STYLE.backdrop.bg }}>
       <svg width={1920} height={1080}>
         <defs>
           <pattern id="bgdots" width={40} height={40} patternUnits="userSpaceOnUse">
-            <circle cx={0.5} cy={0.5} r={1.1} fill={W.dot} />
+            <circle cx={0.5} cy={0.5} r={1.1} fill={STYLE.backdrop.dot} />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#bgdots)" />
@@ -100,11 +90,9 @@ function Backdrop() {
 /** The app in a window: the "screen recording". */
 function Screen({ t, band }: { t: number; band: number }) {
   const cam = fitCam(uiCamera(t), band);
-  const onEvals = t >= T.evalPageIn;
-  const panel = onEvals ? 1 - prog(t, T.evalPageIn - 0.05, 0.35, ease.inOut) : prog(t, T.panelIn, 0.45, ease.out);
   const cursor = trackVec(t, CURSOR());
   return (
-    <AbsoluteFill style={{ opacity: prog(t, 0, 0.5) }}>
+    <AbsoluteFill style={{ opacity: prog(t, 0, 0.4) }}>
       <div
         style={{
           position: 'absolute',
@@ -116,9 +104,8 @@ function Screen({ t, band }: { t: number; band: number }) {
           transform: `translate(${960 - cam.x * cam.s}px, ${540 - cam.y * cam.s}px) scale(${cam.s})`,
         }}
       >
-        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: '#080808', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
-          {onEvals ? <EvalPage t={t} /> : <ClusterPage t={t} push={panel} />}
-          <AgentPanel t={t} slide={panel} />
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
+          <AgentVersionsPage t={t} s={pageState(t)} />
           <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
         </div>
       </div>
@@ -126,24 +113,19 @@ function Screen({ t, band }: { t: number; band: number }) {
   );
 }
 
-/** The blank screen inside the spinner: the panel's background fades to the world's, then the world fades in on it. */
-function Blank({ t }: { t: number }) {
-  const o = prog(t, T.irisIn + 0.15, 0.2, ease.inOut); // once the ring has flown off screen
-  return o > 0 ? <AbsoluteFill style={{ background: W.bg, opacity: o }} /> : null;
-}
-
 /**
- * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first "laminar.sh/evals" (General Sans 500,
+ * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first the feature's docs page (General Sans 500,
  * 52 px at 720p → 78 px here), then the Laminar logo (252.9 × 43.9 at 720p → ×1.5).
  */
+export const END_URL = 'laminar.sh/docs/tracing/agent-versions';
 function EndCards({ t }: { t: number }) {
   const logo = t >= T.titleSub;
   return (
-    <AbsoluteFill style={{ background: '#1a1a1a', display: 'grid', placeItems: 'center' }}>
+    <AbsoluteFill style={{ background: STYLE.endCards.bg, display: 'grid', placeItems: 'center' }}>
       {logo ? (
         <Img src={staticFile('conclusion-logo.svg')} style={{ display: 'block', width: 252.927 * 1.5, height: 43.907 * 1.5 }} />
       ) : (
-        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/evals</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>{END_URL}</span>
       )}
     </AbsoluteFill>
   );
@@ -179,6 +161,7 @@ function Subtitles({ t }: { t: number }) {
 
 // ── On-screen text (the version for watching without sound) ────────────
 const BAND = 210; // px of the frame kept free at the bottom while a line is up
+const SUB_BAND = 150; // px kept free for the subtitle box in the subtitled cut, the whole film
 
 /**
  * 0–1: how much of the bottom band is reserved. Lines closer than 2.5 s share one reservation, so the
@@ -192,7 +175,11 @@ function bandAt(t: number) {
     else spans.push([s.start, s.end]);
   }
   let v = 0;
-  for (const [a, b] of spans) v = Math.max(v, prog(t, a - 0.8, 0.7, ease.inOut) * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
+  for (const [a, b] of spans) {
+    // A span that starts in the first second is reserved from frame 0, so the opening shot doesn't shrink as it fades in.
+    const inP = a < 1 ? 1 : prog(t, a - 0.8, 0.7, ease.inOut);
+    v = Math.max(v, inP * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
+  }
   return v;
 }
 
@@ -264,29 +251,19 @@ function OnScreenText({ t, band }: { t: number; band: number }) {
 }
 
 /** `rev` only forces a re-render when the editor retimes beats. */
-export function EvalLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
+export function AgentVersionsLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
   const frame = useCurrentFrame();
   const t = frame / FPS;
-
-  // The app until the spinner match-cut; after that the world carries through the PR and eval runs.
-  const showProduct = t < T.irisIn + 0.4;  // the zoom ends at irisIn + 0.35
-  const showWorld = t >= T.irisIn + 0.35 && t < T.titleIn + 0.2;
-  const worldIn = prog(t, T.irisIn + 0.35, 0.3, ease.out);
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
-  const band = variant === 'text' ? BAND * bandAt(t) : 0;
+  // The subtitled cut keeps a constant SUB_BAND free for the subtitle box (same refit, no resizing, no blur).
+  const band = variant === 'text' ? BAND * bandAt(t) : SUB_BAND;
 
   return (
-    <AbsoluteFill style={{ background: W.bg }}>
+    <AbsoluteFill style={{ background: STYLE.backdrop.bg }}>
       <Backdrop />
-      {showProduct && <Screen t={t} band={band} />}
-      {t >= T.irisIn + 0.15 && t < T.irisIn + 0.7 && <Blank t={t} />}
-      {showWorld && (
-        <AbsoluteFill style={{ opacity: worldIn }}>
-          <World t={t} band={band} />
-        </AbsoluteFill>
-      )}
+      {t < T.titleIn && <Screen t={t} band={band} />}
       {/* …and whatever runs into the band is progressively blurred and dimmed, so close-ups never fight the text */}
-      {band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
+      {variant === 'text' && band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
       {t >= T.titleIn && <EndCards t={t} />}
       {subtitles && (variant === 'text' ? <OnScreenText t={t} band={BAND} /> : <Subtitles t={t} />)}
     </AbsoluteFill>

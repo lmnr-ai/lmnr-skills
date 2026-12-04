@@ -1,10 +1,10 @@
 import { Player, type PlayerRef } from '@remotion/player';
 import { DialRoot, DialTimeline, useDialKit, useDialTimeline, type DialConfig, type TimelineConfig } from 'dialkit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EvalLaunch } from '../EvalLaunch';
+import { AgentVersionsLaunch } from '../AgentVersionsLaunch';
 import { FPS } from '../lib/anim';
 import { applyTimings, DEFAULT_SUBTITLES, DEFAULT_T, SUBTITLES, T, type Beat, type Timings, type Variant } from '../timeline';
-import { applyStyle, STYLE, STYLE_DEFAULTS, type Style } from '../world/style';
+import { applyStyle, STYLE, STYLE_DEFAULTS, type Style } from '../style';
 
 /**
  * The DialKit editor: the film in a bare Remotion <Player>, scrubbed by DialKit's timeline dock.
@@ -16,11 +16,9 @@ import { applyStyle, STYLE, STYLE_DEFAULTS, type Style } from '../world/style';
 // Chapters, by the first beat of each (timeline.ts key order).
 const CHAPTERS: [string, Beat][] = [
   ['Product', 'introIn'],
-  ['World', 'irisIn'],
-  ['Evals UI', 'uiReturn'],
-  ['Title', 'titleIn'],
+  ['End cards', 'titleIn'],
 ];
-const NOT_TIMES: Beat[] = ['stepGap', 'clusterGap']; // a spacing, not a moment
+const NOT_TIMES: Beat[] = ['listGap']; // a spacing, not a moment
 
 const BEAT_W = 0.25; // beats are moments; clips just need to be grabbable
 const subKey = (i: number) => `${String(i + 1).padStart(2, '0')} ${DEFAULT_SUBTITLES[i].text.slice(0, 32)}…`;
@@ -69,7 +67,7 @@ function readTimings(tl: unknown): Timings {
 }
 
 // ── Style dials ─────────────────────────────────────────────────────────
-// Generated from STYLE_DEFAULTS, so they follow whatever world/style.ts holds (no per-film edits needed):
+// Generated from STYLE_DEFAULTS, so they follow whatever style.ts holds (no per-film edits needed):
 // '#rrggbb' → colour, a border word → select, boolean → toggle, number → slider around its default.
 const BORDERS = ['none', 'solid', 'dashed'];
 function dialFor(v: unknown): unknown {
@@ -111,7 +109,7 @@ const hash = (s: string) => {
 /** Where the playhead was before the last reload. */
 const START_AT = (() => {
   try {
-    return Number(sessionStorage.getItem('eval-launch:time')) || 0;
+    return Number(sessionStorage.getItem('agent-versions-v3:time')) || 0;
   } catch {
     return 0;
   }
@@ -120,13 +118,13 @@ const START_AT = (() => {
 export function App() {
   // Built once from code defaults + timings.json; the persist key changes whenever those do.
   const config = useMemo(buildConfig, []);
-  const key = useMemo(() => `eval-launch:v2:${hash(JSON.stringify(config))}`, [config]);
+  const key = useMemo(() => `agent-versions-v3:v1:${hash(JSON.stringify(config))}`, [config]);
   // The id carries the hash too: DialKit otherwise re-seeds a re-registered panel from its in-memory values,
   // so stale beats survived edits to the code defaults.
-  const timeline = useDialTimeline('Auto-evals', config, { id: key, autoplay: false, persist: { key } });
+  const timeline = useDialTimeline('Agent Versions', config, { id: key, autoplay: false, persist: { key } });
 
   const styleCfg = useMemo(styleDials, []);
-  const styleKey = useMemo(() => `eval-launch-style:v2:${hash(JSON.stringify(styleCfg))}`, [styleCfg]);
+  const styleKey = useMemo(() => `agent-versions-v3-style:v1:${hash(JSON.stringify(styleCfg))}`, [styleCfg]);
   const style = useDialKit('Style', styleCfg, { id: styleKey, persist: { key: styleKey } }) as unknown as Style;
   const styleOut = styleDiff(style);
   const styleSig = JSON.stringify(styleOut);
@@ -163,21 +161,21 @@ export function App() {
   useEffect(() => {
     if (!restored.current) return;
     try {
-      sessionStorage.setItem('eval-launch:time', String(timeline.time));
+      sessionStorage.setItem('agent-versions-v3:time', String(timeline.time));
     } catch {}
   }, [timeline.time]);
 
   const [subs, setSubs] = useState(true);
   const [variant, setVariant] = useState<Variant>(() => {
     try {
-      return (sessionStorage.getItem('eval-launch:variant') as Variant) || 'subtitles';
+      return (sessionStorage.getItem('agent-versions-v3:variant') as Variant) || 'subtitles';
     } catch {
       return 'subtitles';
     }
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem('eval-launch:variant', variant);
+      sessionStorage.setItem('agent-versions-v3:variant', variant);
     } catch {}
   }, [variant]);
   const [status, setStatus] = useState('');
@@ -198,7 +196,7 @@ export function App() {
         <div className="stage">
           <Player
             ref={player}
-            component={EvalLaunch}
+            component={AgentVersionsLaunch}
             inputProps={{ subtitles: subs, variant, rev }}
             durationInFrames={Math.max(1, Math.round(T.end * FPS))}
             fps={FPS}
