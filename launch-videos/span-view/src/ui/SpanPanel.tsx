@@ -15,17 +15,17 @@ import { C, SPAN_W } from './theme';
  */
 
 // ── Fixed geometry (panel coordinates) ──────────────────────────────────
-const HEAD_H = 68; // pt-2, name row (28), gap-2, pills row (24)
-const TABS_H = 45; // mt-2, TabsList sm (28), pb-2, border-b
+const HEAD_H = 76; // pt-2, name row (28), gap-2, pills row (24), gap-2
+const TABS_H = 37; // TabsList sm (28), pb-2, border-b
 export const LIST_Y = HEAD_H + TABS_H + 8; // pt-2 above the list
 const LIST_PL = 8;
-const LIST_PR = 14; // px-2 + the stable scrollbar gutter
+const LIST_PR = 23; // px-2 + the stable scrollbar gutter
 const CARD_W = SPAN_W - LIST_PL - LIST_PR;
-const ROLE_H = 29; // py-1 + text-sm, plus its bottom border
+const ROLE_H = 30; // py-1 + text-sm, with its top and bottom borders
 const TOOL_H = 32; // px-2.5 py-2, text-xs
-const LINE = 17; // code editor line height (12 px mono)
-const TEXT_PAD = 6; // code editor content padding, top and bottom
-const CHARS = Math.floor((CARD_W - 2 - 16) / 7.2); // 12 px JetBrains Mono advance
+const LINE = 16.8; // code editor line height (12 px mono)
+const TEXT_PAD = 4; // code editor content padding, top and bottom
+const CHARS = Math.floor((CARD_W - 2 - 6 - 8) / 7.2); // 12 px JetBrains Mono advance
 
 /** Word-wrap at a fixed column, as the editor wraps text parts. */
 function wrap(text: string, n = CHARS) {
@@ -46,7 +46,7 @@ export const resultOpen = (t: number) => t >= T.clickResult;
 export const contextOpen = (t: number) => t >= T.clickContext;
 
 const partH = (p: Part, open: boolean) =>
-  p.kind === 'text' ? wrap(p.text).length * LINE + TEXT_PAD * 2 : TOOL_H + (open && p.kind === 'result' ? p.json.length * LINE + 12 + 10 : 0);
+  p.kind === 'text' ? wrap(p.text).length * LINE + TEXT_PAD * 2 : TOOL_H + (open && p.kind === 'result' ? p.json.length * LINE + TEXT_PAD * 2 + 10 : 0);
 const cardH = (m: Msg, open: boolean) => ROLE_H + m.parts.reduce((h, p) => h + partH(p, open), 0) + (m.parts.length - 1) + 1;
 
 type Row = { key: string; y: number; h: number; node: ReactNode; at?: number };
@@ -88,7 +88,7 @@ export const ctxButton = (t: number) => ({ x: LIST_PL + CARD_W / 2, y: rowBox(t,
 /** Centre of the failed result's one-line row (first part of the first new-input card). */
 export const failedRow = (t: number) => ({ x: LIST_PL + 150, y: rowBox(t, 'n0').y + ROLE_H + TOOL_H / 2 });
 /** Centre of the link button in the failed result card's role header. */
-export const linkButton = (t: number) => ({ x: LIST_PL + CARD_W - 8 - 12, y: rowBox(t, 'n0').y + 14 });
+export const linkButton = (t: number) => ({ x: LIST_PL + CARD_W - 8 - 10, y: rowBox(t, 'n0').y + 15 });
 
 // ── Pieces ──────────────────────────────────────────────────────────────
 const Pill = ({ children, style }: { children: ReactNode; style?: React.CSSProperties }) => (
@@ -103,19 +103,14 @@ function Header() {
         <span style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 4px', fontSize: 16, fontWeight: 500 }}>
           {SPAN.name} <ChevronDown size={14} />
         </span>
-        <span style={{ marginLeft: 'auto', width: 28, height: 28, display: 'grid', placeItems: 'center', color: C.fg }}>
+        <span style={{ marginLeft: 'auto', width: 24, height: 24, display: 'grid', placeItems: 'center', color: C.fg }}>
           <X size={16} />
         </span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Pill style={{ background: 'hsla(272,100%,74%,0.15)', color: C.llmFg, fontFamily: MONO }}>
+        <Pill style={{ background: C.llmBg, color: C.llmFg, fontFamily: MONO }}>
           <MessageCircle size={12} />
           {SPAN.model}
-        </Pill>
-        <Pill style={{ background: 'hsla(42,93%,46%,0.15)', color: C.tool, padding: '0 6px 0 8px' }}>
-          <Bolt size={12} />
-          {SPAN.tools} tools
-          <ChevronRight size={12} />
         </Pill>
         <Pill style={{ background: C.e1, color: C.fg2, gap: 10 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock3 size={14} />{SPAN.dur}</span>
@@ -130,7 +125,7 @@ function Header() {
 
 function Tabs() {
   return (
-    <div style={{ height: TABS_H, boxSizing: 'border-box', padding: '8px 8px 8px', borderBottom: `1px solid ${C.s450}` }}>
+    <div style={{ height: TABS_H, boxSizing: 'border-box', padding: '0 8px 8px', borderBottom: `1px solid ${C.divider}` }}>
       <div style={{ display: 'inline-flex', height: 28, boxSizing: 'border-box', padding: 3, borderRadius: 8, background: C.s450 }}>
         {['Messages', 'Attributes'].map((it, i) => (
           <div key={it} style={{ display: 'flex', alignItems: 'center', padding: '0 8px', borderRadius: 6, fontSize: 12, fontWeight: 500, color: i === 0 ? C.fg : C.fg2, background: i === 0 ? C.bg : 'transparent' }}>
@@ -149,7 +144,7 @@ function SectionHeader({ title, first = false, copyMenu = false }: { title: stri
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 4px', height: 28 }}>
         <span style={{ fontSize: 16, fontWeight: 500, color: C.fg2 }}>{title}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4, height: 20, padding: '0 6px', borderRadius: 6, background: C.e1, fontSize: 12, fontWeight: 500, color: C.fg2 }}>
-          Messages <ChevronDown size={12} style={{ opacity: 0.6 }} />
+          LLM Messages <ChevronDown size={12} style={{ opacity: 0.6 }} />
         </span>
         <span style={{ marginLeft: 'auto', height: 28, display: 'flex', alignItems: 'center', gap: 2, padding: '0 6px', color: 'rgba(230,230,230,0.8)' }}>
           <Copy size={14} />
@@ -173,8 +168,8 @@ export function ContextCard({ open, hover = 0, pressed = 0 }: { open: boolean; h
           justifyContent: 'center',
           gap: 6,
           borderRadius: 8,
-          border: `1px solid ${C.s450}`,
-          background: `rgba(230,230,230,${0.05 + 0.05 * hover})`,
+          border: `1px solid ${C.divider}`,
+          background: hover ? 'rgba(235,235,235,0.1)' : 'rgba(235,235,235,0.05)',
           fontSize: 14,
           color: hover ? C.fg : C.muted,
           fontFamily: INTER,
@@ -203,7 +198,7 @@ function ToolRow({ p, open, hover }: { p: Extract<Part, { kind: 'call' | 'result
       </div>
       {open && p.kind === 'result' && (
         <div style={{ padding: '0 10px 10px' }}>
-          <div style={{ borderRadius: 4, background: '#18181a', padding: '6px 8px', fontFamily: MONO, fontSize: 12, lineHeight: `${LINE}px`, whiteSpace: 'pre' }}>
+          <div style={{ padding: `${TEXT_PAD}px 0 ${TEXT_PAD}px 5px`, fontFamily: MONO, fontSize: 12, lineHeight: `${LINE}px`, whiteSpace: 'pre' }}>
             {p.json.map((l, i) => (
               <div key={i}>
                 <Json line={l} />
@@ -219,22 +214,23 @@ function ToolRow({ p, open, hover }: { p: Extract<Part, { kind: 'call' | 'result
 /** spanViewStyle: keys in the primary colour, brackets muted, values in the span text colour. */
 function Json({ line }: { line: string }) {
   const m = line.match(/^(\s*)"([^"]+)"(: )(.*)$/);
-  if (!m) return <span style={{ color: '#8b949e' }}>{line}</span>;
+  if (!m) return <span style={{ color: C.codePunct }}>{line}</span>;
   const [, ind, key, colon, rest] = m;
   const comma = rest.endsWith(',');
   return (
     <span>
       {ind}
       <span style={{ color: C.primary }}>"{key}"</span>
-      <span style={{ color: '#c9c9cd' }}>{colon}{comma ? rest.slice(0, -1) : rest}</span>
-      {comma && <span style={{ color: '#c9c9cd' }}>,</span>}
+      <span style={{ color: C.codePunct }}>{colon}</span>
+      <span style={{ color: C.code }}>{comma ? rest.slice(0, -1) : rest}</span>
+      {comma && <span style={{ color: C.codePunct }}>,</span>}
     </span>
   );
 }
 
 function TextPart({ text }: { text: string }) {
   return (
-    <div style={{ padding: `${TEXT_PAD}px 8px`, fontFamily: MONO, fontSize: 12, lineHeight: `${LINE}px`, color: '#c9c9cd', whiteSpace: 'pre' }}>
+    <div style={{ padding: `${TEXT_PAD}px 0 ${TEXT_PAD}px 6px`, fontFamily: MONO, fontSize: 12, lineHeight: `${LINE}px`, color: C.code, whiteSpace: 'pre' }}>
       {wrap(text).map((l, i) => (
         <div key={i}>{l}</div>
       ))}
@@ -246,22 +242,23 @@ function TextPart({ text }: { text: string }) {
 function Card({ t, m, id }: { t: number; m: Msg; id: string }) {
   const isFailed = id === 'n0';
   const label = m.role[0].toUpperCase() + m.role.slice(1);
-  const linkShown = isFailed && t >= T.toLink + 0.7; // hovered from here on
+  // Shown while the card is hovered and for the 2 s the copied check lasts (message-link-button.tsx).
+  const linkShown = isFailed && t >= T.toLink + 0.7 && t < T.clickLink + 2;
   const linked = isFailed && t >= T.clickLink;
   const hoverRow = isFailed && t >= T.clickResult - 0.45 && t < T.clickResult + 0.5;
   return (
     <div style={{ position: 'relative' }}>
-      <div style={{ height: ROLE_H, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', border: `1px solid ${C.s450}`, borderTopLeftRadius: 8, borderTopRightRadius: 8, background: '#141414' }}>
+      <div style={{ height: ROLE_H, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 8, padding: '0 8px', border: `1px solid ${C.cardBorder}`, borderTopLeftRadius: 8, borderTopRightRadius: 8, background: C.roleHead }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: C.role[m.role] }}>{label}</span>
         {linkShown && (
-          <span style={{ marginLeft: 'auto', width: 24, height: 24, borderRadius: 6, display: 'grid', placeItems: 'center', color: C.muted, background: t >= T.clickLink - 0.35 && t < T.clickLink + 0.3 ? C.e1 : undefined }}>
+          <span style={{ marginLeft: 'auto', marginRight: -2, width: 20, height: 20, borderRadius: 6, display: 'grid', placeItems: 'center', color: C.muted, background: t >= T.clickLink - 0.35 && t < T.clickLink + 0.3 ? C.e2 : undefined }}>
             {linked ? <Check size={14} /> : <Link size={14} />}
           </span>
         )}
       </div>
-      <div style={{ border: `1px solid ${C.s450}`, borderTop: 'none', borderBottomLeftRadius: 8, borderBottomRightRadius: 8, background: C.card, overflow: 'hidden' }}>
+      <div style={{ border: `1px solid ${C.cardBorder}`, borderTop: 'none', borderBottomLeftRadius: 8, borderBottomRightRadius: 8, background: C.cardBody, overflow: 'hidden' }}>
         {m.parts.map((p, i) => (
-          <div key={i} style={{ borderTop: i > 0 ? `1px solid ${C.s450}` : undefined }}>
+          <div key={i} style={{ borderTop: i > 0 ? `1px solid ${C.cardBorder}` : undefined }}>
             {p.kind === 'text' ? <TextPart text={p.text} /> : <ToolRow p={p} open={isFailed && resultOpen(t)} hover={hoverRow} />}
           </div>
         ))}
@@ -270,10 +267,10 @@ function Card({ t, m, id }: { t: number; m: Msg; id: string }) {
   );
 }
 
-export function SpanPanel({ t, x, w }: { t: number; x: number; w: number }) {
+export function SpanPanel({ t, x, w, h }: { t: number; x: number; w: number; h: number }) {
   const list = rows(t);
   return (
-    <div style={{ position: 'absolute', left: x, top: 0, width: w, height: '100%', background: C.bg, borderLeft: `1px solid ${C.s450}`, fontFamily: INTER, color: C.fg, overflow: 'hidden', boxSizing: 'border-box' }}>
+    <div style={{ position: 'absolute', left: x, top: 0, width: w, height: h, background: C.bg, borderLeft: `1px solid ${C.divider}`, fontFamily: INTER, color: C.fg, overflow: 'hidden', boxSizing: 'border-box' }}>
       <div style={{ position: 'absolute', left: 0, top: 0, width: SPAN_W, height: '100%' }}>
         <Header />
         <Tabs />

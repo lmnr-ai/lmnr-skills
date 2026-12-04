@@ -9,36 +9,39 @@ export const PROJECT = 'acme-support';
 export const TRACE_NAME = 'support-agent';
 
 export type Kind = 'LLM' | 'TOOL';
-export type Span = { kind: Kind; name: string; preview: string; dur: string; tokens?: string; error?: boolean };
+/** A transcript row. LLM rows: model title, stats, and a preview (the tool it called, or its reply). */
+export type Span = { kind: Kind; name: string; preview: string; dur: string; tokens?: string; cost?: string; error?: boolean; lines?: number };
 
 export const USER_ASK = "Where is my refund for order #4821? It's been two weeks.";
 
-/** The trace's transcript (trace panel), top to bottom after the Input block. */
+const MODEL = 'gpt-4.1-2025-04-14';
+/** The trace's transcript (trace panel), top to bottom after the Input block; turns are separated by a gap. */
 export const SPANS: Span[] = [
-  { kind: 'LLM', name: 'gpt-4.1', preview: 'Let me look up your order.', dur: '1.21s', tokens: '1,904' },
-  { kind: 'TOOL', name: 'lookup_order', preview: '{"order_id": "4821"}', dur: '0.18s' },
-  { kind: 'LLM', name: 'gpt-4.1', preview: 'Checking our refund policy for returned orders.', dur: '1.08s', tokens: '2,236' },
-  { kind: 'TOOL', name: 'search_policies', preview: '{"query": "refund timeline returned order"}', dur: '0.31s' },
-  { kind: 'LLM', name: 'gpt-4.1', preview: 'Checking the refund and the return shipment.', dur: '1.37s', tokens: '2,671' },
-  { kind: 'TOOL', name: 'get_refund_status', preview: '{"order_id": "4821"}', dur: '0.09s', error: true },
-  { kind: 'TOOL', name: 'get_return_shipment', preview: '{"order_id": "4821"}', dur: '0.22s' },
-  { kind: 'LLM', name: 'gpt-4.1', preview: 'Your return arrived on Nov 18, but no refund was created for it.', dur: '1.84s', tokens: '3,412' },
-  { kind: 'TOOL', name: 'escalate_ticket', preview: '{"order_id": "4821", "team": "billing"}', dur: '0.12s' },
+  { kind: 'LLM', name: MODEL, preview: 'lookup_order', dur: '1.21s', tokens: '412 → 24', cost: '0.001' },
+  { kind: 'TOOL', name: 'lookup_order', preview: '4821', dur: '184ms' },
+  { kind: 'LLM', name: MODEL, preview: 'search_policies', dur: '1.08s', tokens: '538 → 21', cost: '0.0012' },
+  { kind: 'TOOL', name: 'search_policies', preview: 'refund timeline returned order', dur: '311ms' },
+  { kind: 'LLM', name: MODEL, preview: 'get_refund_status, get_return_shipment', dur: '1.37s', tokens: '644 → 38', cost: '0.0016' },
+  { kind: 'TOOL', name: 'get_refund_status', preview: '4821', dur: '92ms', error: true },
+  { kind: 'TOOL', name: 'get_return_shipment', preview: '4821', dur: '218ms' },
+  { kind: 'LLM', name: MODEL, preview: "Your return arrived on Nov 18, but no refund was created for it. I've escalated this to our billing team, and you'll hear back within one business day.", dur: '1.84s', tokens: '779 → 64', cost: '0.0021', lines: 3 },
+  { kind: 'TOOL', name: 'escalate_ticket', preview: '4821', dur: '126ms' },
 ];
-/** The LLM call the viewer opens: the 4th, which answers the two failed/finished lookups. */
+/** Index of the first row of each turn after the first (a 16 px gap above it). */
+export const TURN_STARTS = [2, 4, 7];
+/** The LLM call the viewer opens: the 4th, which answers the failed and the finished lookup. */
 export const OPENED = 7;
 
-export const TRACE_STATS = { dur: '6.42s', tokens: '10,223', cost: '0.024' };
+export const TRACE_STATS = { dur: '6.42s', tokens: '2.5K', cost: '0.0049' };
 
 // ── The opened span (span view) ────────────────────────────────────────
 export const SPAN = {
   name: 'openai.chat',
-  model: 'gpt-4.1',
-  tools: 6,
+  model: MODEL,
   dur: '1.84s',
-  tokens: '3,412',
-  cost: '0.0081',
-  time: '12/03/2026, 14:02:18',
+  tokens: '843',
+  cost: '0.0021',
+  time: 'Dec 03, 14:02:18',
 };
 
 export type Part =
@@ -62,7 +65,7 @@ export const EARLIER: Msg[] = [
   { role: 'assistant', parts: [{ kind: 'call', name: 'lookup_order', args: '{"order_id":"4821"}' }] },
   {
     role: 'tool',
-    parts: [{ kind: 'result', name: 'lookup_order', output: '{"order_id":"4821","status":"returned","total":"$129.00"}', json: [] }],
+    parts: [{ kind: 'result', name: 'lookup_order', output: '{"order_id": "4821", "status": "returned", "total": "$129.00"}', json: [] }],
   },
   { role: 'assistant', parts: [{ kind: 'call', name: 'search_policies', args: '{"query":"refund timeline returned order"}' }] },
   {
@@ -87,14 +90,14 @@ export const NEW_INPUT: Msg[] = [
       {
         kind: 'result',
         name: 'get_refund_status',
-        output: '{"error":"refund_id missing for order 4821"}',
+        output: '{"error": "refund_id missing for order 4821"}',
         json: ['{', '  "error": "refund_id missing for order 4821",', '  "order_id": "4821",', '  "refund_id": null', '}'],
       },
     ],
   },
   {
     role: 'tool',
-    parts: [{ kind: 'result', name: 'get_return_shipment', output: '{"carrier":"UPS","delivered":"2026-11-18"}', json: [] }],
+    parts: [{ kind: 'result', name: 'get_return_shipment', output: '{"carrier": "UPS", "delivered": "2026-11-18"}', json: [] }],
   },
 ];
 

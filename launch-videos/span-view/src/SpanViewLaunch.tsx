@@ -3,29 +3,31 @@ import { DISPLAY, INTER, MONO } from './fonts';
 import { ease, fitCam, FPS, press, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
 import { STYLE } from './look';
 import { MUSIC, type Music } from './music';
-import { OPENED, PROJECT } from './data';
+import { OPENED } from './data';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
 import { Cursor } from './ui/Cursor';
 import { Shell } from './ui/Shell';
 import { ContextCard, ctxButton, failedRow, linkButton, SpanPanel } from './ui/SpanPanel';
-import { SCREEN, SPAN_W, TRACE_W } from './ui/theme';
+import { CARD, PANEL_Y, SCREEN, SPAN_W, TRACE_W } from './ui/theme';
 import { rowCenter, TracePanel } from './ui/TracePanel';
-import { TracesTable } from './ui/TracesTable';
+import { TracesPage } from './ui/TracesPage';
 
 // ── Layout: the trace side panel over the traces table; the span panel opens at its right ──
 const spanW = (t: number) => SPAN_W * prog(t, T.spanIn, 0.35, ease.out);
 const SPAN_X = SCREEN.w - SPAN_W; // once open
+// The side panel is right-aligned inside the content card (inside its 1px left and top borders).
+const INNER = { w: CARD.w - 1, h: CARD.h - 2 };
 /** Span-panel point → screen point (span panel fully open). */
-const sp = (v: Vec): Vec => ({ x: SPAN_X + v.x, y: v.y });
+const sp = (v: Vec): Vec => ({ x: SPAN_X + v.x, y: PANEL_Y + v.y });
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
 const at = <V,>(t: number, v: V, e = ease.camera): Key<V> => ({ t, v, ease: e });
 const UI_CAMERA = derived((): Key<Cam>[] => {
   const full = { x: 720, y: 450, s: 1.3 };
   const span = { x: SPAN_X + SPAN_W / 2, y: 300, s: 2.0 }; // the whole span view: header, Input, Output
-  const tools = { x: SPAN_X + SPAN_W / 2, y: 425, s: 2.3 }; // the tool rows, with room for the opened result
+  const tools = { x: SPAN_X + SPAN_W / 2, y: 415, s: 2.1 }; // the tool rows, with room for the opened result
   const card = { x: SPAN_X + SPAN_W / 2 + 22, y: 395, s: 3.0 }; // the failed result's card and its header
-  const history = { x: SPAN_X + SPAN_W / 2, y: 445, s: 1.85 }; // the context card and the history below it
+  const history = { x: SPAN_X + SPAN_W / 2, y: 425, s: 2.0 }; // the context card and the history below it
   return [
     at(0, full),
     at(T.toSpan, full),
@@ -42,7 +44,7 @@ const uiCamera = (t: number): Cam => trackCam(t, UI_CAMERA());
 
 // ── Cursor path (screen coordinates) ────────────────────────────────────
 const CURSOR = derived((): Key<Vec>[] => {
-  const llm = { x: SCREEN.w - TRACE_W + rowCenter(OPENED).x, y: rowCenter(OPENED).y };
+  const llm = { x: SCREEN.w - TRACE_W + rowCenter(OPENED).x, y: PANEL_Y + rowCenter(OPENED).y };
   const result = sp(failedRow(T.clickResult - 0.1));
   const link = sp(linkButton(T.clickLink));
   const ctx = sp(ctxButton(T.clickContext - 0.1));
@@ -57,7 +59,8 @@ const CURSOR = derived((): Key<Vec>[] => {
     at(T.clickResult + 0.4, result),
     at(T.toLink + 0.2, { x: 1180, y: 450 }),
     at(T.clickLink - 0.1, link),
-    at(T.clickLink + 0.4, link),
+    at(T.clickLink + 0.3, link),
+    at(T.clickLink + 0.8, { x: link.x - 46, y: link.y + 34 }), // off the button, so its check mark shows
     at(T.toContext + 0.5, { x: 1180, y: 120 }),
     at(T.clickContext - 0.1, ctx),
   ];
@@ -100,12 +103,11 @@ function Screen({ t, band }: { t: number; band: number }) {
         }}
       >
         <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: '#080808', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
-          <Shell crumbs={[PROJECT, 'Traces']}>
-            <TracesTable />
+          <Shell title="traces">
+            <TracesPage />
+            <TracePanel t={t} x={INNER.w - TRACE_W - w} h={INNER.h} />
+            {w > 0.5 && <SpanPanel t={t} x={INNER.w - w} w={w} h={INNER.h} />}
           </Shell>
-          <div style={{ position: 'absolute', top: 0, bottom: 0, left: SCREEN.w - TRACE_W - w, right: 0, boxShadow: '-12px 0 40px rgba(0,0,0,.45)' }} />
-          <TracePanel t={t} x={SCREEN.w - TRACE_W - w} />
-          {w > 0.5 && <SpanPanel t={t} x={SCREEN.w - w} w={w} />}
           <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
         </div>
       </div>
@@ -198,7 +200,8 @@ function bandAt(t: number) {
     else spans.push([s.start, s.end]);
   }
   let v = 0;
-  for (const [a, b] of spans) v = Math.max(v, prog(t, a - 0.8, 0.7, ease.inOut) * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
+  // a line in the first second: reserved from frame 0, so the opening shot doesn't shrink while it fades in
+  for (const [a, b] of spans) v = Math.max(v, (a < 1 ? 1 : prog(t, a - 0.8, 0.7, ease.inOut)) * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
   return v;
 }
 
