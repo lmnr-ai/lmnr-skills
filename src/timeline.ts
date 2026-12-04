@@ -5,100 +5,78 @@ import tuned from './timings.json';
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
  * Chapters:
- *   product  0 – 18.2   light UI "screen recording": cluster report → Fix → agent panel
- *   world   18.2 – 61.0   dark-grid visualization: sandboxes, production parity, PR
- *   evals   61.0 – 74.0     back to the UI: agent's PR message → eval runs page
- *   title   74.0 – 81.0     "Auto-evals" / "on Laminar"
+ *   product  0 – 11.7     the Agent versions page: agents, chart, versions; open v3's diff; zoom into its dot
+ *   world   11.7 – 35.9   dot grid: agents from LLM calls → stable prompt = version → v1→v2→v3 → releases
+ *   payoff  35.9 – 47.4   the app again, as a window below the diagram: traffic, models + releases, the PR
+ *   end     47.4 – 54.6   "laminar.sh/docs/tracing/agent-versions", then the Laminar logo (hard cuts)
  */
 export const T = {
-  // ── Product: cluster report ───────────────────────────────
+  // ── Product: the page ─────────────────────────────────────
   introIn: 0.0,
-  clustersIn: 0.4, // "Laminar detects issues…": the clusters appear one at a time (hard cut each)
-  clusterGap: 0.12,
-  cursorToCluster: 0.8,
-  clickCluster: 1.4,
-  reportIn: 1.55,
-  chartGrow: 1.9,
-  zoomReport: 3.3, // push in on "what went wrong"
-  highlightCause: 4.3,
-  pullBack: 6.6,
-
-  // ── Product: Fix with evals ───────────────────────────────
-  clickFixEvals: 7.6,
-  panelIn: 7.7,
-  promptIn: 8.0,
-  stepsStart: 8.4,
-  stepGap: 0.2,
-  agentText: 10.4,
-  sandboxStep: 11.3,
-  zoomSpinner: 11.5,
+  agentsIn: 0.4, // "Laminar finds your agents": the Agents list, one by one (hard cut)
+  listGap: 0.12, // a spacing, not a moment: list it in the editor's NOT_TIMES
+  toChart: 2.3, // camera onto the chart and the version timeline
+  chartGrow: 2.6, // "Every prompt or tool change": bars grow, coloured by version
+  versionsIn: 4.6, // "is a new version.": v3, v2, v1, one by one (hard cut)
+  toClick: 6.2, // tight on v3's row
+  clickV3: 7.3, // "Open one"
+  scrollDiff: 8.0, // "to see what changed.": scroll to the system prompt and tools diffs
+  zoomDot: 10.9, // zoom into v3's dot until it is the whole frame
 
   // ── World ─────────────────────────────────────────────────
-  irisIn: 12.3, // spinner match-cut into the dark grid
-  worldStart: 12.3,
-  evalsWrite: 12.7, // "…and writes evals": the eval tasks appear as a list, one per eval file in the PR
-  sandboxIn: 15.9, // "Each eval task runs…": one task opens up, the others leave
-  sandboxSplit: 17.3, // …and it morphs into the eval sandbox
+  irisIn: 11.7, // the frame is blank (the dot); the world fades in on it at irisIn + 0.35
+  worldStart: 11.7,
+  callsIn: 12.1, // "Calls with the same system prompt": six LLM calls, one by one (hard cut)
+  agentsBox: 14.3, // "are one agent.": the two agents appear
+  wiresDraw: 14.4, // calls wire into their agent
+  cardMorph: 16.6, // the support agent opens up into its prompt card
+  runsCycle: 17.8, // "Names and dates change every run": the name and date lines change per run
+  varMask: 20.0, // "and are ignored.": …and drop out
+  stableGlow: 21.6, // "What stays the same": stable lines and tools light up
+  v1Tag: 23.1, // "is the version.": the card is v1
+  toV1: 24.7, // card shrinks into the v1 box on a rail
+  v2In: 26.0, // "A prompt change is v2."
+  v3In: 27.8, // "A new tool is v3."
+  releasesIn: 29.8, // "Each release": SHAs above the versions, one by one (hard cut)
+  tracesFlow: 31.1, // "sends its traces to its version,": traces flow down
+  canary: 33.6, // "even two at once.": 7d42b10 and c81f04e side by side
 
-  parityIn: 18.8, // production vs sandbox
-  parityQuestion: 20.0,
-
-  dbIn: 21.8, // 1. self-hosted services
-  seedPour: 22.6,
-
-  twinsIn: 25.6, // 2. twins
-  twinsMove: 26.4,
-
-  toolsIn: 29.4, // 3. learned tool responses
-  toolsLearn: 30.0,
-  toolsReplay: 31.4,
-  parityMatch: 32.8,
-
-  evalsRed: 33.4, // the fix, proven
-  fixApplied: 33.8,
-  evalsGreen: 34.0,
-  prCard: 34.0,
-  prEvals: 35.0, // "The eval cases…": evals/ and fixtures/ fill the file tree line by line
-  prFix: 36.6, // "…and the fix…": src/ files and the diff, line by line
-  prChrome: 38.0, // "…are in a PR": repo header, title and tabs slide down from the top
-
-  irisOut: 39.0, // PR card lands back in the agent panel
-
-  // ── Evals UI ──────────────────────────────────────────────
-  uiReturn: 39.0,
-  prMessage: 39.0,
-  clickEvalLink: 41.0,
-  evalPageIn: 41.2,
-  evalBars: 41.7,
-  evalRows: 42.2,
-  evalZoom: 43.4,
-  evalsOut: 48.4,
+  // ── Payoff ────────────────────────────────────────────────
+  toApp: 35.9, // one move from the diagram down to the app's chart
+  modelsFocus: 39.6, // "its models and releases,"
+  prScroll: 42.2, // "and the PR that changed it."
 
   // ── End cards (hard cuts, as in the Signals video) ────────
-  titleIn: 48.8, // "laminar.sh/evals"
-  titleSub: 52.4, // the Laminar logo
-  end: 56.0,
+  titleIn: 47.4, // "laminar.sh/docs/tracing/agent-versions"
+  titleSub: 51.0, // the Laminar logo
+  end: 54.6,
 };
 
-/** Script lines from LAM-2617, shown as subtitles until the voiceover lands. */
+/** The script (SCRIPT.md): on-screen text in the main cut, subtitles in the voiceover cut. */
 export type Subtitle = { start: number; end: number; text: string };
 
 /** 'subtitles': boxed subtitles for a voiceover cut. 'text': on-screen text for watching without sound. */
 export type Variant = 'subtitles' | 'text';
 export const SUBTITLES: Subtitle[] = [
-  { start: 0.3, end: 3.0, text: 'Laminar detects issues in your agent traces.' },
-  { start: 3.2, end: 6.3, text: 'See what went wrong and why.' },
-  { start: 8.3, end: 10.9, text: 'Laminar makes a fix' }, // over the agent's fix steps → "Fix complete."
-  { start: 12.6, end: 15.6, text: 'and writes evals.' }, // as the eval tasks appear (T.evalsWrite)
-  { start: 15.8, end: 18.6, text: 'Each eval task runs in an isolated sandbox.' },
-  { start: 18.8, end: 21.6, text: 'Laminar makes the sandbox match production.' },
-  { start: 21.8, end: 25.3, text: 'Postgres and ClickHouse run in the sandbox with seed data.' },
-  { start: 25.6, end: 29.1, text: 'Slack, Linear, GitHub and Gmail use twins that mock real APIs.' },
-  { start: 29.4, end: 32.9, text: 'Tool calls replay responses learned from production.' },
-  { start: 34.9, end: 36.4, text: 'The eval cases' }, // T.prEvals: eval files fill the tree
-  { start: 36.5, end: 37.9, text: 'and the fix' }, // T.prFix: src/ files and the diff
-  { start: 38.0, end: 40.6, text: 'are in a PR.' }, // T.prChrome: the PR header slides in
-  { start: 41.2, end: 48.2, text: 'And the eval runs are ready on Laminar.' },
+  { start: 0.4, end: 2.2, text: 'Laminar finds your agents.' }, // T.agentsIn
+  { start: 2.5, end: 4.4, text: 'Every prompt or tool change' }, // T.chartGrow
+  { start: 4.6, end: 6.3, text: 'is a new version.' }, // T.versionsIn
+  { start: 6.6, end: 7.9, text: 'Open one' }, // T.clickV3
+  { start: 8.1, end: 10.7, text: 'to see what changed.' }, // T.scrollDiff
+  { start: 12.1, end: 14.1, text: 'Calls with the same system prompt' }, // T.callsIn
+  { start: 14.3, end: 16.3, text: 'are one agent.' }, // T.agentsBox
+  { start: 17.7, end: 19.8, text: 'Names and dates change every run' }, // T.runsCycle
+  { start: 20.0, end: 21.4, text: 'and are ignored.' }, // T.varMask
+  { start: 21.6, end: 22.9, text: 'What stays the same' }, // T.stableGlow
+  { start: 23.1, end: 24.6, text: 'is the version.' }, // T.v1Tag
+  { start: 26.0, end: 27.6, text: 'A prompt change is v2.' }, // T.v2In
+  { start: 27.8, end: 29.5, text: 'A new tool is v3.' }, // T.v3In
+  { start: 29.8, end: 30.9, text: 'Each release' }, // T.releasesIn
+  { start: 31.1, end: 33.4, text: 'sends its traces to its version,' }, // T.tracesFlow
+  { start: 33.6, end: 35.7, text: 'even two at once.' }, // T.canary
+  { start: 37.0, end: 39.4, text: 'See the traffic per version,' }, // the chart, as the camera lands on it
+  { start: 39.6, end: 42.0, text: 'its models and releases,' }, // T.modelsFocus
+  { start: 42.2, end: 47.4, text: 'and the PR that changed it.' }, // T.prScroll, held to the cut
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

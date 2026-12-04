@@ -1,86 +1,79 @@
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
-import { DISPLAY, INTER, MONO } from './fonts';
-import { ease, fitCam, FPS, lerp, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
+import { DISPLAY, MONO } from './fonts';
+import { ease, fitCam, FPS, lerp, press, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
-import { AgentPanel, returnTargets, sandboxSpinnerPos } from './ui/AgentPanel';
-import { ClusterPage } from './ui/ClusterPage';
+import { AgentVersionsPage, PAGE, scrollTo, type PageState } from './ui/AgentVersionsPage';
 import { Cursor } from './ui/Cursor';
-import { EvalPage } from './ui/EvalPage';
-import { L, rowCenter, SCREEN } from './ui/theme';
+import { SCREEN } from './ui/theme';
 import { W } from './world/parts';
 import { World } from './world/World';
 
-// ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
-const SPIN = derived(() => sandboxSpinnerPos(T.sandboxStep + 0.5));
-const RET_ = derived(returnTargets);
+// ── Product chapter: page state ─────────────────────────────────────────
+/** Scrolled so v3's system prompt and tools diffs sit together under one framing, its dot still in view. */
+const DIFF_SCROLL = 370;
 
-const UI_CAMERA = derived((): Key<Cam>[] => {
-  const RET = RET_();
-  return [
-  { t: 0, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport + 1.2, v: { x: 850, y: 560, s: 1.62 }, ease: ease.camera },
-  // straight from the report to the button (no pull back in between)
-  { t: T.clickFixEvals - 1.1, v: { x: 850, y: 560, s: 1.62 } },
-  // tight on the preset "Fix and create evals" button for the click (the app's top edge stays at the frame's top)
-  { t: T.clickFixEvals - 0.1, v: { x: L.fixBtn.x, y: 180, s: 3.0 }, ease: ease.camera },
-  { t: T.panelIn, v: { x: L.fixBtn.x, y: 180, s: 3.0 } },
-  { t: T.panelIn + 1.0, v: { x: 840, y: 380, s: 1.6 }, ease: ease.camera },
-  { t: T.sandboxStep, v: { x: 840, y: 380, s: 1.6 } },
-  // Return from the world: tight on the PR link, then breathe out.
-  { t: T.irisOut, v: { x: RET.pr.x, y: RET.pr.y, s: 2.4 } },
-  { t: T.irisOut + 1.8, v: { x: 845, y: 470, s: 1.6 }, ease: ease.camera },
-  { t: T.evalPageIn, v: { x: 845, y: 470, s: 1.6 } },
-  { t: T.evalPageIn + 0.9, v: { x: 720, y: 450, s: 1.12 }, ease: ease.camera },
-  { t: T.evalZoom, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.evalZoom + 1.4, v: { x: 600, y: 270, s: 1.6 }, ease: ease.camera },
-  { t: T.evalsOut, v: { x: 600, y: 270, s: 1.6 } },
-  { t: T.evalsOut + 0.8, v: { x: 720, y: 450, s: 0.7 }, ease: ease.camera },
-  ];
+const pageState = (t: number): PageState => ({
+  agentsAt: T.agentsIn,
+  chartAt: T.chartGrow,
+  versionsAt: T.versionsIn,
+  listGap: T.listGap,
+  expand: prog(t, T.clickV3 + 0.05, 0.45, ease.inOut),
+  scroll: scrollTo(t, T.scrollDiff, 0, DIFF_SCROLL),
+  hoverV3: win(t, T.clickV3 - 0.25, 0.15, T.clickV3 + 0.6, 0.3),
+  pressV3: press(t, T.clickV3, 0.2),
 });
 
+// ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
+const DOT = PAGE.v3Dot(DIFF_SCROLL);
+/** Both diffs, centred a little low so they clear the text. */
+const DIFFS_Y = (PAGE.details('prompt', DIFF_SCROLL) + PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH) / 2 + 30;
+
+/** The page with the Agents list and the agent's title, chart and version skeletons below. */
+const PAGE_CAM = { x: 744, y: 360, s: 1.5 };
+/** The chart and the three versions under it. */
+const CHART_CAM = { x: 968, y: 410, s: 1.75 };
+/** Tight on v3's row for the click (its pill and title fill the frame). */
+const CLICK_CAM = { x: PAGE.v3Row(0).x - 60, y: PAGE.v3Row(0).y + 8, s: 3.4 };
+const DIFFS_CAM = { x: 975, y: DIFFS_Y, s: 1.65 };
+
+const UI_CAMERA = derived((): Key<Cam>[] => [
+  { t: 0, v: PAGE_CAM },
+  { t: T.toChart, v: PAGE_CAM },
+  // "Every prompt or tool change": the chart, with the version timeline under it
+  { t: T.toChart + 1.1, v: CHART_CAM, ease: ease.camera },
+  { t: T.toClick, v: CHART_CAM },
+  // "Open one": tight on v3's row for the click
+  { t: T.clickV3 - 0.15, v: CLICK_CAM, ease: ease.camera },
+  { t: T.scrollDiff, v: CLICK_CAM },
+  // "…to see what changed.": the system prompt diff and the tools diff, as the page scrolls to them
+  { t: T.scrollDiff + 1.1, v: DIFFS_CAM, ease: ease.camera },
+  { t: T.zoomDot, v: DIFFS_CAM },
+]);
+
 function uiCamera(t: number): Cam {
-  if (t >= T.sandboxStep && t < T.irisOut) {
-    // Zoom straight into the start_sandbox spinner until its empty centre is the whole frame (the spinner ring is
-    // 5.25 px in radius, so at s 600 it sits ~3000 px off screen): log-space scale, accelerating into the cut.
-    const from = trackCam(T.sandboxStep, UI_CAMERA());
-    const p = prog(t, T.zoomSpinner, T.irisIn + 0.35 - T.zoomSpinner, ease.in);
+  if (t >= T.zoomDot) {
+    // Zoom straight into the centre of v3's 6 px dot until the dot is the whole frame (at s 600 it is ~3600 px
+    // across): log-space scale, accelerating into the cut.
+    const from = trackCam(T.zoomDot, UI_CAMERA());
+    const p = prog(t, T.zoomDot, T.irisIn + 0.35 - T.zoomDot, ease.in);
     const s = Math.exp(lerp(Math.log(from.s), Math.log(600), p));
-    const f = prog(t, T.zoomSpinner, 0.75, ease.inOut); // centered on the spinner before the iris opens
-    const spin = SPIN();
-    return { x: lerp(from.x, spin.x, f), y: lerp(from.y, spin.y, f), s };
+    const f = prog(t, T.zoomDot, 0.75, ease.inOut); // centred on the dot well before it fills the frame
+    return { x: lerp(from.x, DOT.x, f), y: lerp(from.y, DOT.y, f), s };
   }
   return trackCam(t, UI_CAMERA());
 }
 
-// ── Cursor path ─────────────────────────────────────────────────────────
+// ── Cursor ──────────────────────────────────────────────────────────────
 const at = (t: number, v: Vec, e = ease.camera): Key<Vec> => ({ t, v, ease: e });
-const CURSOR = derived((): Key<Vec>[] => {
-  const RET = RET_();
-  return [
-  at(0, { x: 900, y: 640 }),
-  at(T.cursorToCluster, { x: 900, y: 640 }),
-  at(T.clickCluster - 0.1, rowCenter(0)),
-  at(T.clickCluster + 0.5, rowCenter(0)),
-  at(T.clickCluster + 1.4, { x: 560, y: 600 }),
-  at(T.pullBack + 0.4, { x: 560, y: 600 }),
-  at(T.clickFixEvals - 0.1, L.fixBtn),
-  at(T.clickFixEvals + 0.3, L.fixBtn),
-  at(T.clickFixEvals + 1.2, { x: 760, y: 600 }),
-  // after return
-  at(T.irisOut, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 1.2, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 0.1, RET.link),
-  at(T.clickEvalLink + 0.4, RET.link),
-  at(T.clickEvalLink + 1.4, { x: 980, y: 700 }),
-  ];
-});
-const CLICKS = derived(() => [T.clickCluster, T.clickFixEvals, T.clickEvalLink]);
-
-function cursorOpacity(t: number) {
-  if (t < T.irisIn) return win(t, 0.6, 0.3, T.clickFixEvals + 1.0, 0.4);
-  return win(t, T.clickEvalLink - 1.6, 0.3, T.clickEvalLink + 1.0, 0.4);
-}
+const CURSOR = derived((): Key<Vec>[] => [
+  at(0, { x: 1000, y: 640 }),
+  at(T.toClick, { x: 1000, y: 640 }),
+  at(T.clickV3 - 0.1, PAGE.v3Row(0)),
+  at(T.clickV3 + 0.35, PAGE.v3Row(0)),
+  at(T.clickV3 + 1.2, { x: 1120, y: 660 }),
+]);
+const CLICKS = derived(() => [T.clickV3]);
+const cursorOpacity = (t: number) => win(t, T.toClick, 0.3, T.clickV3 + 0.7, 0.4);
 
 // ── Pieces ──────────────────────────────────────────────────────────────
 function Backdrop() {
@@ -101,12 +94,9 @@ function Backdrop() {
 /** The app in a window: the "screen recording". */
 function Screen({ t, band }: { t: number; band: number }) {
   const cam = fitCam(uiCamera(t), band);
-  const onEvals = t >= T.evalPageIn;
-  const panel = onEvals ? 1 - prog(t, T.evalPageIn - 0.05, 0.35, ease.inOut) : prog(t, T.panelIn, 0.45, ease.out);
   const cursor = trackVec(t, CURSOR());
-  const fade = 1 - prog(t, T.evalsOut + 0.2, 0.6);
   return (
-    <AbsoluteFill style={{ opacity: fade * prog(t, 0, 0.5) }}>
+    <AbsoluteFill style={{ opacity: prog(t, 0, 0.4) }}>
       <div
         style={{
           position: 'absolute',
@@ -118,9 +108,8 @@ function Screen({ t, band }: { t: number; band: number }) {
           transform: `translate(${960 - cam.x * cam.s}px, ${540 - cam.y * cam.s}px) scale(${cam.s})`,
         }}
       >
-        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: '#080808', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
-          {onEvals ? <EvalPage t={t} /> : <ClusterPage t={t} push={panel} />}
-          <AgentPanel t={t} slide={panel} />
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
+          <AgentVersionsPage t={t} s={pageState(t)} />
           <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
         </div>
       </div>
@@ -128,16 +117,17 @@ function Screen({ t, band }: { t: number; band: number }) {
   );
 }
 
-/** The blank screen inside the spinner: the panel's background fades to the world's, then the world fades in on it. */
+/** The blank screen inside v3's dot: the dot's colour fades to the world's background, then the world fades in on it. */
 function Blank({ t }: { t: number }) {
   const o = prog(t, T.irisIn + 0.15, 0.2, ease.inOut); // once the ring has flown off screen
   return o > 0 ? <AbsoluteFill style={{ background: W.bg, opacity: o }} /> : null;
 }
 
 /**
- * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first "laminar.sh/evals" (General Sans 500,
+ * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first the feature's docs page (General Sans 500,
  * 52 px at 720p → 78 px here), then the Laminar logo (252.9 × 43.9 at 720p → ×1.5).
  */
+export const END_URL = 'laminar.sh/docs/tracing/agent-versions';
 function EndCards({ t }: { t: number }) {
   const logo = t >= T.titleSub;
   return (
@@ -145,7 +135,7 @@ function EndCards({ t }: { t: number }) {
       {logo ? (
         <Img src={staticFile('conclusion-logo.svg')} style={{ display: 'block', width: 252.927 * 1.5, height: 43.907 * 1.5 }} />
       ) : (
-        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/evals</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>{END_URL}</span>
       )}
     </AbsoluteFill>
   );
@@ -194,7 +184,11 @@ function bandAt(t: number) {
     else spans.push([s.start, s.end]);
   }
   let v = 0;
-  for (const [a, b] of spans) v = Math.max(v, prog(t, a - 0.8, 0.7, ease.inOut) * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
+  for (const [a, b] of spans) {
+    // A span that starts in the first second is reserved from frame 0, so the opening shot doesn't shrink as it fades in.
+    const inP = a < 1 ? 1 : prog(t, a - 0.8, 0.7, ease.inOut);
+    v = Math.max(v, inP * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
+  }
   return v;
 }
 
@@ -255,12 +249,12 @@ function OnScreenText({ t, band }: { t: number; band: number }) {
 }
 
 /** `rev` only forces a re-render when the editor retimes beats. */
-export function EvalLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
+export function AgentVersionsLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
   const frame = useCurrentFrame();
   const t = frame / FPS;
 
-  // The app until the spinner match-cut; after that the world carries through the PR and eval runs.
-  const showProduct = t < T.irisIn + 0.4;  // the zoom ends at irisIn + 0.35
+  // The app until the dot is the whole frame; after that the world carries the diagrams and the payoff window.
+  const showProduct = t < T.irisIn + 0.4; // the zoom ends at irisIn + 0.35
   const showWorld = t >= T.irisIn + 0.35 && t < T.titleIn + 0.2;
   const worldIn = prog(t, T.irisIn + 0.35, 0.3, ease.out);
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
