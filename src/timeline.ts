@@ -115,3 +115,6 @@ export function derived<V>(make: () => V): () => V {
 applyTimings(tuned as Timings);
 
 export const durationS = () => T.end;
+
+/** Seconds a box takes to morph into the next scene's container (agent → prompt card, card → v1). */
+export const MORPH = 0.7;

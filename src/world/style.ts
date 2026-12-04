@@ -5,7 +5,7 @@ import tuned from '../style.json';
  * to src/style.json, which the render reads.
  */
 const DEFAULTS = {
-  box: { fill: '#171717' }, // agent boxes, the prompt card, version boxes
+  box: { fill: '#1a1a1a' }, // agent boxes, the prompt card, version boxes
   wires: { color: '#373737', width: 1.25 },
   packets: { color: '#8f8f8f', length: 14 },
 };

@@ -1,6 +1,6 @@
 import { INTER } from '../fonts';
 import { ease, fitCam, lerp, prog, trackCam, win, type Cam, type Key } from '../lib/anim';
-import { derived, T } from '../timeline';
+import { derived, MORPH, T } from '../timeline';
 import { AgentVersionsPage, PAGE, scrollTo, type PageState } from '../ui/AgentVersionsPage';
 import { Agents, AgentBox, AGENT_BOX, SCENE_A_C, type Rect } from './Agents';
 import { W } from './parts';
@@ -17,29 +17,32 @@ import { BOX, SCENE_C_C, Versions } from './Versions';
 const WIN = { x: 240.5, y: 1240.5 };
 const page = (x: number, y: number) => ({ x: WIN.x + x, y: WIN.y + y });
 
-const MORPH = 1.0;
 const CARD_C = { x: 960.5, y: 380.5 };
 const MODELS = page(760, PAGE.details('releases') + 10);
 /** Scroll that brings v3's PR link to where the models were. */
 const PR_SCROLL = Math.round(PAGE.pr(0).y - (PAGE.details('releases') + 30));
+const PR_LINK = page(PAGE.pr(PR_SCROLL).x, PAGE.pr(PR_SCROLL).y + 6);
 
 /** Scale of each framing (before fitCam shrinks it above the text band). */
-const S = { a: 1.2, b: 1.4, c: 1.24, chart: 1.9, models: 2.0 };
+const S = { a: 1.2, b: 1.4, c: 1.24, chart: 1.9, models: 2.0, pr: 2.8 };
 
 const CAMERA = derived((): Key<Cam>[] => [
   // A: the calls and their agents
   { t: T.worldStart, v: { ...SCENE_A_C, s: S.a } },
   { t: T.cardMorph, v: { ...SCENE_A_C, s: S.a } },
   // B: the support agent opens into its prompt card
-  { t: T.cardMorph + 1.2, v: { ...CARD_C, s: S.b }, ease: ease.camera },
+  { t: T.cardMorph + 1.0, v: { ...CARD_C, s: S.b }, ease: ease.camera },
   { t: T.toV1, v: { ...CARD_C, s: S.b } },
   // C: versions on a rail, releases above
-  { t: T.toV1 + 1.2, v: { ...SCENE_C_C, s: S.c }, ease: ease.camera },
+  { t: T.toV1 + 1.0, v: { ...SCENE_C_C, s: S.c }, ease: ease.camera },
   { t: T.toApp, v: { ...SCENE_C_C, s: S.c } },
   // Payoff: one move from the diagram down onto the app's chart; then v3's models and releases; the PR scrolls in
   { t: T.toApp + 1.5, v: { ...page(968, 300), s: S.chart }, ease: ease.camera },
   { t: T.modelsFocus, v: { ...page(968, 300), s: S.chart } },
   { t: T.modelsFocus + 1.1, v: { ...MODELS, s: S.models }, ease: ease.camera },
+  { t: T.prScroll + 1.0, v: { ...MODELS, s: S.models } },
+  // "…and the PR that changed it.": once it has scrolled in, tight on v3's PR link, held to the cut
+  { t: T.prScroll + 2.1, v: { ...PR_LINK, s: S.pr }, ease: ease.camera },
 ]);
 
 export const worldCamera = (t: number): Cam => trackCam(t, CAMERA());
@@ -74,14 +77,14 @@ const payoffState = (t: number): PageState => ({
   scroll: scrollTo(t, T.prScroll, 0, PR_SCROLL, 1.0),
   hoverV3: 0,
   pressV3: 0,
-  prHover: win(t, T.prScroll + 1.4, 0.1, T.titleIn, 0.1),
+  prHover: win(t, T.prScroll + 2.2, 0.1, T.titleIn, 0.1),
 });
 
 export function World({ t, band = 0 }: { t: number; band?: number }) {
   const cam = fitCam(worldCamera(t), band);
 
   // A → B: the calls leave, the support agent box grows into the prompt card.
-  const leave = prog(t, T.cardMorph - 0.2, 0.7, ease.in);
+  const leave = prog(t, T.cardMorph - 0.3, 0.5, ease.in);
   const morphB = prog(t, T.cardMorph, MORPH, ease.inOut);
   // B → C: the card shrinks into v1's box.
   const morphC = prog(t, T.toV1, MORPH, ease.inOut);

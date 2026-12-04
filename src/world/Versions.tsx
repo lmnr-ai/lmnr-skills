@@ -2,7 +2,7 @@ import { GitCommitHorizontal, SquarePlus } from 'lucide-react';
 import { CHART, NEW_TOOL, RELEASES, vColor, VERSIONS } from '../data';
 import { INTER, MONO } from '../fonts';
 import { ease, prog } from '../lib/anim';
-import { T } from '../timeline';
+import { MORPH, T } from '../timeline';
 import type { Rect } from './Agents';
 import { along, Dash, roundedPath, W, type Pt } from './parts';
 import { STYLE } from './style';
@@ -21,7 +21,7 @@ const CHIP_X = [380.5, 860.5, 1060.5, 1540.5]; // centres, one per release
 export const SCENE_C_C = { x: 960.5, y: 380.5 };
 
 const ver = (n: number) => VERSIONS.find((v) => v.n === n)!;
-const appearAt = (n: number) => (n === 1 ? T.toV1 + 1.0 : n === 2 ? T.v2In : T.v3In);
+const appearAt = (n: number) => (n === 1 ? T.toV1 + MORPH : n === 2 ? T.v2In : T.v3In);
 
 /** Laminar's tool glyph (the bolt hexagon from the span tree), in grey. */
 export const ToolIcon = ({ size = 18 }: { size?: number }) => (
@@ -175,7 +175,7 @@ export function Versions({ t, showV1 }: { t: number; showV1: boolean }) {
         const r = BOX(n);
         return (
           <div key={n} style={{ opacity: o, transform: `translateX(${(1 - o) * -16}px)` }}>
-            <VersionBox n={n} t={t} rect={r} content={n === 1 ? prog(t, T.toV1 + 1.0, 0.35, ease.out) : 1} />
+            <VersionBox n={n} t={t} rect={r} content={n === 1 ? prog(t, T.toV1 + MORPH - 0.1, 0.3, ease.out) : 1} />
           </div>
         );
       })}

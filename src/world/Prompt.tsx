@@ -1,7 +1,7 @@
 import { AGENT, RUN_PROMPT, TOOLS, vColor } from '../data';
 import { INTER, MONO } from '../fonts';
 import { ease, prog } from '../lib/anim';
-import { T } from '../timeline';
+import { MORPH, T } from '../timeline';
 import { hatch, W } from './parts';
 import { STYLE } from './style';
 import type { Rect } from './Agents';
@@ -61,7 +61,7 @@ function Line({ text, y, h, glow, mask, flash }: { text: string; y: number; h: n
 
 export function Prompt({ t }: { t: number }) {
   const card = cardRect(t);
-  const inP = prog(t, T.cardMorph + 1.0, 0.4, ease.out);
+  const inP = prog(t, T.cardMorph + MORPH - 0.1, 0.3, ease.out);
   const mask = prog(t, T.varMask, 0.6, ease.inOut);
   const glow = prog(t, T.stableGlow, 0.6, ease.inOut);
   const collapse = prog(t, T.v1Tag, COLLAPSE, ease.inOut);
@@ -75,7 +75,7 @@ export function Prompt({ t }: { t: number }) {
     const h = vary ? ROW * (1 - collapse) : ROW;
     const changed = vary && t >= T.runsCycle ? 1 - prog(t, T.runsCycle + run * RUN, 0.3, ease.out) : 0;
     const el = (
-      <div key={i} style={{ opacity: prog(t, T.cardMorph + 1.0 + i * 0.06, 0.35, ease.out) }}>
+      <div key={i} style={{ opacity: prog(t, T.cardMorph + MORPH - 0.1 + i * 0.04, 0.3, ease.out) }}>
         <Line text={vary ? line.vary![run] : line.text!} y={y} h={h} glow={vary ? 0 : glow} mask={vary ? mask : 0} flash={run > 0 ? changed : 0} />
       </div>
     );
@@ -138,7 +138,7 @@ export function Prompt({ t }: { t: number }) {
             gap: 12,
             padding: '0 16px',
             boxSizing: 'border-box',
-            opacity: prog(t, T.cardMorph + 1.2 + i * 0.06, 0.35, ease.out),
+            opacity: prog(t, T.cardMorph + MORPH + i * 0.04, 0.3, ease.out),
           }}
         >
           <ToolIcon size={20} />
