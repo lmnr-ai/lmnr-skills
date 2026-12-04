@@ -1,0 +1,37 @@
+{
+  "name": "eval-launch-video",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "tune": "vite",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts EvalLaunch out/eval-launch.mp4",
+    "still": "remotion still src/index.ts EvalLaunch",
+    "typecheck": "tsc --noEmit",
+    "stills": "node scripts/stills.mjs",
+    "render:text": "remotion render src/index.ts EvalLaunchText out/eval-launch-text.mp4",
+    "music": "node scripts/music.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.380",
+    "@remotion/google-fonts": "4.0.380",
+    "@remotion/paths": "4.0.380",
+    "@remotion/player": "4.0.380",
+    "dialkit": "2.0.2",
+    "lucide-react": "^0.544.0",
+    "motion": "12.23.24",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.380"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.380",
+    "@remotion/renderer": "4.0.380",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "4.5.2",
+    "typescript": "^5.9.3",
+    "vite": "6.3.5"
+  }
+}
