@@ -17,6 +17,11 @@ const ROWS = [
   ['d5f2…91c0', 'The package says delivered but I never got it.', '13:53:11', '5.66s'],
   ['6e8c…3b74', 'Can I pay with PayPal?', '13:52:09', '1.94s'],
   ['a3c1…f028', 'My order arrived damaged. What should I do?', '13:51:43', '4.38s'],
+  ['4b7e…d613', 'Can I add gift wrapping after ordering?', '13:50:58', '2.27s'],
+  ['f190…8ac5', 'Why was my card declined?', '13:50:12', '3.91s'],
+  ['2ce6…7f0d', 'How long is the warranty on the coffee grinder?', '13:49:34', '2.48s'],
+  ['8d43…a2e1', 'Please update the email on my account.', '13:48:47', '3.15s'],
+  ['b6f9…0c38', 'Where is my refund for order #4655?', '13:47:20', '5.02s'],
 ];
 const COLS = [{ w: 36 }, { w: 110, h: 'ID' }, { w: 160, h: 'Root span' }, { w: 420, h: 'Input' }, { w: 110, h: 'Timestamp' }, { w: 90, h: 'Duration' }];
 

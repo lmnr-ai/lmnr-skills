@@ -5,9 +5,11 @@
 //   Salamander Grand Piano (Alexander Holm, CC BY 3.0) — via Tonejs/audio
 //   VS Chamber Orchestra Community Edition strings (CC0)
 //
-// Every track follows the same plan, keyed to the v2 beats (seconds):
-//   0–3.5 issues · 3.5–11.6 report · 11.6 click → 12.65 zoom · world 12.65–34.35 · PR 34.35 · evals 41.55
-//   CTA slide 49.15 (busy parts stop, accent on its click 50.55) · end cards 51.95 (final chord) → 59.15
+// Every track follows the same plan, keyed to the Span View beats (seconds, src/timeline.ts):
+//   0–1.75 transcript · 1.75 click an LLM call → span view · 8.3 a tool result opens · 10.2 lift: message link
+//   (click 11.55) · 13.15 the full history (opens 14.5) · CTA slide 17.2 (busy parts stop, accent on its click 18.6)
+//   · end cards 19.9 (final chord) → 26.9
+// A showcase has no world: `world`/`sandbox` mark where the film lifts, `pr`/`evals` the last product beat.
 import { execFileSync } from 'node:child_process';
 
 // System ffmpeg if there is one, else the binary that ships with Remotion.
@@ -24,14 +26,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SR = 48000;
-const END = 59.15;
+const END = 26.9;
 const N = Math.ceil(END * SR);
 const SRC = path.resolve('sound-sources');
 const OUT = path.resolve('public/music');
 fs.mkdirSync(OUT, { recursive: true });
 
-// Cue points (from timeline.ts on branch v2).
-const CUE = { click: 3.5, fix: 11.6, world: 12.65, sandbox: 16.25, pr: 34.35, evals: 41.55, cta: 49.15, ctaClick: 50.55, card: 51.95, logo: 55.55 };
+// Cue points (from src/timeline.ts T).
+const CUE = { click: 1.75, fix: 8.3, world: 10.2, sandbox: 11.55, pr: 13.15, evals: 14.5, cta: 17.2, ctaClick: 18.6, card: 19.9, logo: 23.4 };
 
 // ── Samples ───────────────────────────────────────────────────────────────
 const cache = new Map();

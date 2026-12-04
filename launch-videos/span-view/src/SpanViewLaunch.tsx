@@ -22,10 +22,10 @@ const sp = (v: Vec): Vec => ({ x: SPAN_X + v.x, y: v.y });
 const at = <V,>(t: number, v: V, e = ease.camera): Key<V> => ({ t, v, ease: e });
 const UI_CAMERA = derived((): Key<Cam>[] => {
   const full = { x: 720, y: 450, s: 1.3 };
-  const span = { x: SPAN_X + SPAN_W / 2, y: 265, s: 1.8 }; // the whole span view: header, Input, Output
-  const tools = { x: SPAN_X + SPAN_W / 2, y: 410, s: 2.3 }; // the tool rows, with room for the opened result
-  const card = { x: SPAN_X + SPAN_W / 2, y: 295, s: 2.6 }; // the failed result's card and its header
-  const history = { x: SPAN_X + SPAN_W / 2, y: 380, s: 1.85 }; // the context card and the history below it
+  const span = { x: SPAN_X + SPAN_W / 2, y: 300, s: 2.0 }; // the whole span view: header, Input, Output
+  const tools = { x: SPAN_X + SPAN_W / 2, y: 425, s: 2.3 }; // the tool rows, with room for the opened result
+  const card = { x: SPAN_X + SPAN_W / 2 + 22, y: 395, s: 3.0 }; // the failed result's card and its header
+  const history = { x: SPAN_X + SPAN_W / 2, y: 445, s: 1.85 }; // the context card and the history below it
   return [
     at(0, full),
     at(T.toSpan, full),

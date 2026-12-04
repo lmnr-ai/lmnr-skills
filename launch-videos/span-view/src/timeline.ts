@@ -6,7 +6,7 @@ import tuned from './timings.json';
  *
  * Chapters (showcase: product moments only, then the ending):
  *   product  0 – 17.2   trace open on the traces page → click an LLM call → its span view → a tool result →
- *                        the folded history → a message link
+ *                        a message link → the folded history
  *   cta   17.2 – 19.9   "Show 7 earlier messages" alone, clicked once
  *   end   19.9 – 26.9   end cards: "laminar.sh/docs/platform/viewing-traces", then the logo
  */
@@ -23,13 +23,13 @@ export const T = {
   toTools: 5.25, // "Tool calls fit on one line.": closer on the one-line tool rows
   clickResult: 8.3, // "Open one to see what failed.": get_refund_status opens
 
-  // ── Product: the folded history ───────────────────────────
-  toContext: 10.2, // "The full history, one click away."
-  clickContext: 11.55, // Show 7 earlier messages → the earlier messages arrive one by one
-
   // ── Product: link to a message ────────────────────────────
-  toLink: 13.95, // "Link to any message.": the user's message card, hovered
-  clickLink: 15.35,
+  toLink: 10.2, // "Link to any message.": the failed result's card, hovered
+  clickLink: 11.55,
+
+  // ── Product: the folded history ───────────────────────────
+  toContext: 13.15, // "The full history, one click away."
+  clickContext: 14.5, // Show 7 earlier messages → the earlier messages arrive one by one
 
   // ── Call to action: the button alone, one click ───────────
   ctaIn: 17.2, // hard cut to "Show 7 earlier messages" on its own
@@ -51,8 +51,8 @@ export const SUBTITLES: Subtitle[] = [
   { start: 2.05, end: 5.0, text: "and see just what's new." }, // its span view: earlier steps folded, new input, output
   { start: 5.25, end: 7.25, text: 'Tool calls fit on one line.' }, // T.toTools
   { start: 7.45, end: 9.95, text: 'Open one to see what failed.' }, // T.clickResult
-  { start: 10.2, end: 13.7, text: 'The full history, one click away.' }, // T.clickContext
-  { start: 13.95, end: 17.2, text: 'Link to any message.' }, // T.clickLink; runs to the CTA cut
+  { start: 10.2, end: 12.9, text: 'Link to any message.' }, // T.clickLink
+  { start: 13.15, end: 17.2, text: 'The full history, one click away.' }, // T.clickContext; runs to the CTA cut
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────
