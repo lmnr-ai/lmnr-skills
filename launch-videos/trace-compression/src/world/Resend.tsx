@@ -20,7 +20,7 @@ const X0 = 420.5;
 const BASE = 700.5; // bottom of every column
 const DIAGRAM = { x0: X0, x1: X0 + (CALLS - 1) * COL_STEP + MSG_W, y0: BASE - CALLS * CELL, y1: BASE };
 
-const CAMERA: Cam = { x: (DIAGRAM.x0 + DIAGRAM.x1) / 2, y: 570.5, s: 1.5 };
+const CAMERA: Cam = { x: (DIAGRAM.x0 + DIAGRAM.x1) / 2, y: 545.5, s: 1.5 };
 
 const STACK_GAP = 0.04; // messages within a call appear bottom-up, hard cuts
 const colIn = (k: number) => T.callsIn + k * T.callGap;

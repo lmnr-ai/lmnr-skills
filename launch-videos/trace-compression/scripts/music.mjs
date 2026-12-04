@@ -5,9 +5,10 @@
 //   Salamander Grand Piano (Alexander Holm, CC BY 3.0) — via Tonejs/audio
 //   VS Chamber Orchestra Community Edition strings (CC0)
 //
-// Every track follows the same plan, keyed to the v2 beats (seconds):
-//   0–3.5 issues · 3.5–11.6 report · 11.6 click → 12.65 zoom · world 12.65–34.35 · PR 34.35 · evals 41.55
-//   CTA slide 49.15 (busy parts stop, accent on its click 50.55) · end cards 51.95 (final chord) → 59.15
+// Every track follows the same plan, keyed to the trace-compression beats (seconds, src/timeline.ts):
+//   0–4.5 calls stack up · 4.5 repeats fade (accent) · riser into 7.25 the Usage page (lift, kick on)
+//   8.3 Data ingestion card · 11.55 the bill · 15.0 whole page
+//   CTA slide 18.9 (busy parts stop, accent on its click 20.2) · end cards 21.25 (final chord) → 27.2
 import { execFileSync } from 'node:child_process';
 
 // System ffmpeg if there is one, else the binary that ships with Remotion.
@@ -24,14 +25,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SR = 48000;
-const END = 59.15;
+const END = 27.2;
 const N = Math.ceil(END * SR);
 const SRC = path.resolve('sound-sources');
 const OUT = path.resolve('public/music');
 fs.mkdirSync(OUT, { recursive: true });
 
-// Cue points (from timeline.ts on branch v2).
-const CUE = { click: 3.5, fix: 11.6, world: 12.65, sandbox: 16.25, pr: 34.35, evals: 41.55, cta: 49.15, ctaClick: 50.55, card: 51.95, logo: 55.55 };
+// Cue points (from src/timeline.ts). The names are the engine's: click = the repeats fade (T.dedupe + 0.25),
+// fix = the diagram fades (T.worldOut), world = the app (T.appIn), sandbox = the card (T.toCard),
+// pr = the bill (T.toBill), evals = the whole page (T.pullBack). Re-run `npm run music` after any retime.
+const CUE = { click: 4.5, fix: 7.0, world: 7.25, sandbox: 8.3, pr: 11.55, evals: 15.0, cta: 18.9, ctaClick: 20.2, card: 21.25, logo: 24.2 };
 
 // ── Samples ───────────────────────────────────────────────────────────────
 const cache = new Map();
