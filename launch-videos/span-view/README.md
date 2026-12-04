@@ -1,34 +1,48 @@
-# Example: Auto-evals launch video
+# Span View launch video (showcase)
 
-The first Laminar launch film, kept as the starting point for new ones (copy this folder, then replace the content).
-59 s, 1920×1080, 30 fps, Remotion. Two compositions: `EvalLaunchText` (on-screen text, the main cut) and `EvalLaunch` (subtitles). Every frame is a pure function of time.
+The launch film for the reworked span view (LAM-2654; lmnr #2673, #2726): a 26.9 s showcase. It shows product
+moments only, then the CTA slide and end cards. 1920×1080, 30 fps, Remotion. Two compositions: `SpanViewLaunchText`
+(on-screen text, the main cut) and `SpanViewLaunch` (subtitles). Every frame is a pure function of time.
+Built from a fresh copy of the skill's `example/` (world scenes deleted); the trace panel started from the Session
+View film's recreation (`launch-videos/session-view-v3`).
 
 ```sh
 npm i
-npm run studio   # scrub in Remotion Studio
-npm run tune     # DialKit editor: drag beats/subtitles, tune style, Save → src/timings.json, src/style.json
-npm run render:text  # -> out/eval-launch-text.mp4 (main)
-npm run render       # -> out/eval-launch.mp4 (subtitles)
-npm run music        # re-score public/music/*.mp3 after retiming
+npm run studio       # scrub in Remotion Studio
+npm run tune         # DialKit editor: drag beats/subtitles, tune style, Save → src/timings.json, src/style.json
+npm run music        # re-score public/music/*.mp3 after retiming (CUE in scripts/music.mjs)
+npm run render:text  # -> out/span-view-launch-text.mp4 (main)
+npm run render       # -> out/span-view-launch.mp4 (subtitles)
 ```
 
 | Path | What |
 | --- | --- |
-| `src/timeline.ts` | Every beat and the subtitle cues, in seconds |
-| `src/data.ts` | Fictional demo data (acme support agent, refund cluster, agent steps, PR #482) |
-| `src/EvalLaunch.tsx` | Composition: UI camera + cursor, spinner zoom to blank, world, end cards, on-screen text band (fitCam, progressive blur) or subtitles |
-| `src/ui/` | Laminar UI recreated from `lmnr-private/frontend`: cluster report, Fix split button, agent panel, eval runs page |
-| `src/world/Opening.tsx` | Eval-task list on the 40 px grid; one task opens and morphs into the sandbox |
-| `src/world/Parity.tsx` | Production vs Eval sandbox diagram (Figma), wires and packets |
-| `src/world/PrPage.tsx` | GitHub PR page: eval files, then the fix, then the header slides in |
-| `src/world/World.tsx` | World camera and scene placement |
+| `src/timeline.ts` | Every beat and the on-screen phrases, in seconds |
+| `src/data.ts` | Fictional demo data: Acme's support agent, refund for order #4821, the 4th LLM call opened |
+| `src/SpanViewLaunch.tsx` | Composition: UI camera + cursor, CTA slide, end cards, text band (eased progressive blur) or subtitles |
+| `src/ui/SpanPanel.tsx` | The span view, from `lmnr/frontend/components/traces/span-view/` (+ `span-turn/`, `span-controls.tsx`) |
+| `src/ui/TracePanel.tsx` | The trace side panel: header, search, condensed timeline, transcript |
+| `src/ui/Shell.tsx`, `TracesPage.tsx` | Sidebar, inset content card, footer; the traces page behind the panel |
+| `src/look.ts` | Backdrop and text-band colours (the editor's Style panel) |
 | `src/tune/` | DialKit editor |
 
-## Chapters
+The UI is rebuilt from `lmnr` main and checked against the running app (dev stack, dark scheme, 1512×982):
+panel widths, header rows, tab bar, section headers ("LLM Messages" picker), context card, message cards
+(role header `#202020`, body `#121212`, border `#2c2c2c`), tool rows, role colours and the transcript were matched
+to computed styles. Deliberate differences: the span panel is widened from its 405 px default to 600 px (the user
+can drag it), and code text uses the bundled JetBrains Mono instead of the system `ui-monospace`, so wraps are stable.
 
-1. **0–12.65 s, product.** Clusters appear one by one (nothing selected) → "See what went wrong and why": click a cluster, slow push into the report → hold on "Fix and create evals" → click → zoom into the button until its fill is the frame.
-2. **12.65–34 s, world.** "Laminar writes a fix and creates evals.": 7 eval tasks appear; one opens and becomes the eval sandbox → production vs sandbox → seeded databases, API twins, learned tool responses.
-3. **34–49 s, payoff.** The PR (eval cases, the fix, "ready for your review."), then the eval runs page, held.
-4. **49–59 s, ending.** CTA slide (the button, one click) → "laminar.sh/evals" → the Laminar logo.
+## What plays
 
-Music: `piano` (default), `strings`, `pulse`, chosen in the editor's Music panel; see `../references/music.md`.
+| Time | On screen | Picture |
+| --- | --- | --- |
+| 0.3 | Open any LLM call | Trace panel over the traces table; transcript rows arrive; click the 4th `gpt-4.1` call |
+| 2.05 | and see just what's new. | The span panel opens: Input = "Show 7 earlier messages" + the 2 new tool results, then Output |
+| 5.25 | Tool calls fit on one line. | Closer on the one-line tool rows |
+| 7.45 | Open one to see what failed. | Click `get_refund_status`: `{"error": "refund_id missing for order 4821", …}` |
+| 10.2 | Link to any message. | Close on that card: hover shows the link button, click → check |
+| 13.15 | The full history, one click away. | Click "Show 7 earlier messages": System, User, the earlier calls and results arrive one by one |
+| 17.2 | | CTA: "Show 7 earlier messages" alone, clicked once (flips to "Hide…") |
+| 19.9 | | End cards: `laminar.sh/docs/platform/viewing-traces`, then the Laminar logo (to 26.9) |
+
+Music: `piano` (Salamander Grand Piano by Alexander Holm, CC BY 3.0: credit it where the video is published).
