@@ -1,16 +1,16 @@
 {
-  "name": "eval-launch-video",
+  "name": "agent-dashboards-launch-video",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "tune": "vite",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts EvalLaunch out/eval-launch.mp4",
-    "still": "remotion still src/index.ts EvalLaunch",
+    "render": "remotion render src/index.ts DashboardsLaunch out/agent-dashboards-launch.mp4",
+    "still": "remotion still src/index.ts DashboardsLaunch",
     "typecheck": "tsc --noEmit",
     "stills": "node scripts/stills.mjs",
-    "render:text": "remotion render src/index.ts EvalLaunchText out/eval-launch-text.mp4",
+    "render:text": "remotion render src/index.ts DashboardsLaunchText out/agent-dashboards-launch-text.mp4",
     "music": "node scripts/music.mjs"
   },
   "dependencies": {

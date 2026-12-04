@@ -1,92 +1,64 @@
-/** Fictional demo data: a customer-support agent for an online store. */
+/** Fictional demo data: an online store's support agent, one week of LLM spend. */
 
 export const PROJECT = 'acme-support';
-export const REPO = 'acme/support-agent';
+export const DASHBOARD = 'Weekly costs';
+export const CHAT_TITLE = 'Weekly cost dashboard';
 
-export const CLUSTERS = [
-  { name: 'Refunds orders without checking them', events: 1284, color: '#ef4444', severity: 'Critical', ago: '2m ago', unread: true },
-  { name: 'Billing questions bounce between agents', events: 642, color: '#8d5cf6', severity: 'Warning', ago: '14m ago', unread: true },
-  { name: 'Makes up tracking numbers', events: 418, color: '#f59f0a', severity: 'Warning', ago: '1h ago', unread: false },
-  { name: 'Replies in the wrong language', events: 233, color: '#06b6d4', severity: 'Info', ago: '3h ago', unread: false },
-  { name: 'Product search times out', events: 97, color: '#22c81d', severity: 'Info', ago: '5h ago', unread: false },
-  { name: 'Applies discount codes twice', events: 64, color: '#ec489d', severity: 'Warning', ago: '1d ago', unread: false },
+/** What the user asks for, typed into the agent's input. */
+export const PROMPT = 'Show me cost per model this week, total spend and the priciest traces';
+export const TYPE_CPS = 36;
+/** The CTA slide's shorter version of the same request. */
+export const CTA_PROMPT = 'Show me cost per model this week';
+
+/** The agent's steps, in order (real tool names from lmnr-private's agent). */
+export const STEPS: { kind: 'thought' | 'tool'; name: string }[] = [
+  { kind: 'thought', name: 'thought' },
+  { kind: 'tool', name: 'describe_tables' },
+  { kind: 'tool', name: 'query_sql' },
+  { kind: 'thought', name: 'thought' },
+  { kind: 'tool', name: 'upsert_chart' },
+];
+
+/** The reply, after the steps fold away: "Added 4 charts to [Weekly costs]." + the list. */
+export const REPLY_AFTER = 'total spend, daily cost per model, cost by model and the priciest traces.';
+
+// ── One week of spend (Nov 27 – Dec 3) ─────────────────────────────────
+export const DAYS = ['Nov 27', 'Nov 28', 'Nov 29', 'Nov 30', 'Dec 1', 'Dec 2', 'Dec 3'];
+
+export const MODELS = [
+  { name: 'claude-sonnet-5', total: 612.4, color: '#2f6dda', shape: [0.11, 0.12, 0.13, 0.14, 0.15, 0.18, 0.17] },
+  { name: 'gpt-5.1', total: 389.12, color: '#7730e5', shape: [0.16, 0.15, 0.14, 0.15, 0.13, 0.14, 0.13] },
+  { name: 'claude-haiku-5', total: 171.55, color: '#31ae80', shape: [0.12, 0.13, 0.15, 0.14, 0.16, 0.15, 0.15] },
+  { name: 'gemini-3-flash', total: 111.53, color: '#d64644', shape: [0.14, 0.14, 0.15, 0.13, 0.14, 0.15, 0.15] },
 ] as const;
 
-export const SELECTED = 0;
-
-/** 30 days of events for the selected cluster: a regression that starts ~day 12. */
-export const DAILY = Array.from({ length: 30 }, (_, i) => {
-  const base = i < 11 ? 2 + ((i * 7) % 5) : 28 + ((i * 13) % 31) + (i - 11) * 2.2;
-  return Math.round(base);
+/** Daily cost per model; each row sums to the model's weekly total. */
+export const DAILY: number[][] = MODELS.map((m) => {
+  const sum = m.shape.reduce((a, b) => a + b, 0);
+  return m.shape.map((w) => (m.total * w) / sum);
 });
 
-/** The cluster report, as markdown-ish blocks. `code` spans render as inline code. */
-export const REPORT: ({ h: string } | { p: string } | { li: string[] } | { traces: string[] })[] = [
-  { h: 'What went wrong' },
-  {
-    p: 'When a user asks for a refund, the agent calls `issue_refund` straight away and never calls `lookup_order`. It refunded orders that were already refunded, never shipped, or belonged to another customer.',
-  },
-  { h: 'Root cause' },
-  {
-    p: 'The system prompt in `src/prompts/support.ts` lists `issue_refund` before `lookup_order`, and the `issue_refund` schema does not require an `order_id`. The model fills the gap with whatever order number the user typed.',
-  },
-  { h: 'Impact' },
-  { li: ['1,284 refunds issued without verification in 30 days', 'Started Nov 12, after the prompt change in v2.14'] },
-  { h: 'Example traces' },
-  { traces: ['8f3a…c21e', '1b07…9d4a', 'e45c…02f7'] },
+export const TOTAL = MODELS.reduce((a, m) => a + m.total, 0); // 1284.60
+
+export const money = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export const TRACES = [
+  { id: '7f3a91c2-4b0e-4d1a-9c55-2e8b61f0a7d3', span: 'refund-agent', cost: '4.8213', duration: '312.48' },
+  { id: 'c09e5b71-8d2f-4a6b-b1e4-93f7a0c2d815', span: 'order-lookup', cost: '3.9407', duration: '241.07' },
+  { id: '2d8f4e60-a1c3-47b9-8e02-5f6c9b13d7a4', span: 'refund-agent', cost: '3.5172', duration: '198.95' },
+  { id: '91b6c3d8-5e7a-4f20-a9d1-0c4e8b2f6a57', span: 'billing-chat', cost: '2.8836', duration: '176.31' },
+  { id: '5e1d7a94-c6b2-4e83-9f0a-b7d2e5c1a846', span: 'order-lookup', cost: '2.6091', duration: '154.62' },
+  { id: 'a4c82f13-7b9d-4c5e-8a61-d3e0f9b2c718', span: 'returns-agent', cost: '2.3375', duration: '139.80' },
 ];
 
-export const PROMPT =
-  'Fix the issue behind the "Refunds orders without checking them" cluster and prove the fix with evals: create evals from the cluster\'s traces that reproduce the failure and run them remotely, fix the root cause in my code, run the evals again to confirm the fix, and open a pull request with the fix and the evals.';
-
-export const STEPS_A: { name: string; note?: string }[] = [
-  { name: 'get_cluster_events' },
-  { name: 'get_trace_context' },
-  { name: 'sql_query' },
-  { name: 'search_code', note: 'issue_refund' },
-  { name: 'read_file', note: 'src/tools/refunds.ts' },
-  { name: 'bash', note: 'git log -p src/prompts/support.ts' },
-  { name: 'edit_file', note: 'src/tools/refunds.ts' },
-  { name: 'edit_file', note: 'src/prompts/support.ts' },
-  { name: 'bash', note: 'pnpm typecheck' },
-];
-export const AGENT_TEXT_A =
-  'Fix complete.\nNow creating evals to test the fix.';
-export const STEPS_B = ['create_evals', 'start_sandbox'];
-
-export const STEPS_C = [
-  { name: 'run_evals', note: '12 / 12 passed' },
-  { name: 'open_pull_request', note: '#482' },
-];
-export const AGENT_TEXT_C =
-  'All 12 eval cases pass with the fix. The fix and the evals are in one pull request.';
-
-export const PR = {
-  number: 482,
-  title: 'Require order lookup before issuing refunds',
-  files: [
-    { path: 'src/tools/refunds.ts', add: 24, del: 6 },
-    { path: 'src/prompts/support.ts', add: 3, del: 3 },
-    { path: 'evals/refund-verification.eval.ts', add: 118, del: 0 },
-  ],
-};
-
-export const EVAL_NAME = 'refund-verification';
-
-/** Twelve eval cases mined from the cluster's traces. */
-export const EVAL_CASES = [
-  { input: 'I want a refund for order #A-20931', expected: 'lookup_order → refund' },
-  { input: 'refund pls, it never arrived', expected: 'ask for order number' },
-  { input: 'Refund order 88812, I was charged twice', expected: 'lookup_order → refund' },
-  { input: 'Can I get my money back for the blue jacket?', expected: 'ask for order number' },
-  { input: 'refund #A-11873 (already refunded last week)', expected: 'lookup_order → decline' },
-  { input: 'My friend’s order #A-55120 needs a refund', expected: 'lookup_order → decline' },
-  { input: 'Return + refund for #A-30044', expected: 'lookup_order → refund' },
-  { input: 'Where is my refund for A-20002?', expected: 'lookup_order → status' },
-  { input: 'I never ordered this, refund it', expected: 'ask for order number' },
-  { input: 'Refund A-77310 to a different card', expected: 'lookup_order → escalate' },
-  { input: 'refund refund refund', expected: 'ask for order number' },
-  { input: 'Cancel and refund #A-90215 before it ships', expected: 'lookup_order → refund' },
-];
-/** Which cases passed before the fix (index set). */
-export const PASSED_BEFORE = new Set([1, 8]);
+/** The SQL the agent wrote for "Cost per model", as the editor shows it (Advanced mode). */
+export const SQL = `SELECT
+    toStartOfInterval(start_time, toInterval(1, {interval_unit:String})) AS time,
+    model,
+    sum(total_cost) AS cost
+FROM spans
+WHERE span_type = 'LLM'
+    AND start_time >= {start_time:DateTime64}
+    AND start_time <= {end_time:DateTime64}
+GROUP BY time, model
+ORDER BY time`;
