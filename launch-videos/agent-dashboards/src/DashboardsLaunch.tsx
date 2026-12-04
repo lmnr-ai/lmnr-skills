@@ -17,12 +17,12 @@ const hold = (t: number, v: Cam): Key<Cam> => ({ t, v });
 const move = (t: number, v: Cam): Key<Cam> => ({ t, v, ease: ease.camera });
 const CAM = {
   app: { x: 720, y: 450, s: 1.2 }, // the whole window
-  input: { x: 1150, y: 640, s: 2.0 }, // the agent's input, with the empty dashboard beside it
-  steps: { x: 1150, y: 280, s: 2.0 }, // the request and the agent's steps
+  input: { x: 1180, y: 680, s: 2.4 }, // the agent's input
+  steps: { x: 1180, y: 230, s: 2.4 }, // the request and the agent's steps
   dashboard: { x: 830, y: 372, s: 1.55 }, // the charts and the agent panel together
   value: { x: 380, y: 212, s: 2.6 }, // the Value chart
   menu: { x: 880, y: 190, s: 2.8 }, // the line chart's "More options"
-  editor: { ...EDITOR_FRAME, s: 1.9 }, // type buttons, SQL, preview
+  editor: { ...EDITOR_FRAME, s: 2.3 }, // type buttons, SQL, preview
 };
 const UI_CAMERA = derived((): Key<Cam>[] => [
   hold(0, CAM.app),

@@ -27,7 +27,7 @@ const TYPES: [LucideIcon, string][] = [
 export const typeButton = (i: number) => ({ x: SET.x + i * (TYPE_W + 8) + TYPE_W / 2, y: TYPE_Y + 20 + 33 });
 
 /** The editor's useful frame: type buttons, SQL and the preview card. */
-export const EDITOR_FRAME = { x: (BOX.x0 + BOX.x1) / 2, y: 430 };
+export const EDITOR_FRAME = { x: (BOX.x0 + BOX.x1) / 2, y: 440 };
 
 const label: CSSProperties = { fontSize: 12, fontWeight: 600, color: C.fg, lineHeight: '16px' };
 const field: CSSProperties = { height: 36, boxSizing: 'border-box', border: `1px solid ${C.s450}`, borderRadius: 6, padding: '0 12px', display: 'flex', alignItems: 'center', fontSize: 14, color: C.fg };
@@ -128,7 +128,7 @@ function Settings({ type, pressBar }: { type: number; pressBar: number }) {
           <span style={label}>SQL</span>
           <Ellipsis size={16} color={C.muted} />
         </div>
-        <div style={{ position: 'relative', minHeight: 300, boxSizing: 'border-box', border: `1px solid ${C.s450}`, borderRadius: 4, background: C.bg, padding: '6px 8px', fontFamily: MONO, fontSize: 13, lineHeight: '20px', whiteSpace: 'pre-wrap', wordBreak: 'normal', overflowWrap: 'anywhere' }}>
+        <div style={{ position: 'relative', minHeight: 300, boxSizing: 'border-box', border: `1px solid ${C.s450}`, borderRadius: 4, background: C.bg, padding: '6px 8px', fontFamily: MONO, fontVariantLigatures: 'none', fontSize: 13, lineHeight: '20px', whiteSpace: 'pre-wrap', wordBreak: 'normal', overflowWrap: 'anywhere' }}>
           <Sql text={SQL} />
           <span style={{ position: 'absolute', right: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', gap: 4, height: 28, padding: '0 10px', borderRadius: 6, background: 'rgba(208,117,78,0.9)', border: '1px solid rgba(255,255,255,0.25)', color: '#eee', fontFamily: 'inherit', fontSize: 12, fontWeight: 500, boxShadow: '0 2px 6px rgba(0,0,0,.4)' }}>
             <Play size={14} /> Run

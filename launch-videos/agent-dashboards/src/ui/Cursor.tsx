@@ -25,7 +25,7 @@ export function Cursor({ x, y, opacity, clicks, t }: { x: number; y: number; opa
       />
     ));
   return (
-    <div style={{ position: 'absolute', left: x, top: y, opacity, pointerEvents: 'none' }}>
+    <div style={{ position: 'absolute', left: x, top: y, opacity, pointerEvents: 'none', zIndex: 50 }}>
       {ripples}
       <svg
         width={22}
