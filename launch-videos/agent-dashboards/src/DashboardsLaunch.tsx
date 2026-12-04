@@ -128,13 +128,13 @@ function CtaCard({ t }: { t: number }) {
   const cur = trackVec(t, [
     { t: T.ctaIn, v: { x: CTA_W + 50, y: 140 } },
     { t: T.ctaIn + 0.25, v: { x: CTA_W + 50, y: 140 } },
-    { t: T.ctaClick - 0.1, v: { x: send.x + 2, y: send.y + 3 }, ease: ease.camera },
+    { t: T.ctaClick - 0.1, v: { x: send.x + 7, y: send.y + 8 }, ease: ease.camera },
   ]);
   return (
     <AbsoluteFill style={{ background: '#1a1a1a', display: 'grid', placeItems: 'center' }}>
       <div style={{ transform: `scale(${S * push})`, position: 'relative', width: CTA_W, fontFamily: INTER, WebkitFontSmoothing: 'antialiased' }}>
         {/* fill lighter than the grey around it, border darker (the in-app colours swapped) */}
-        <Composer t={t} text={CTA_PROMPT} running={false} send={clickState(t, T.ctaClick - 0.1, T.ctaClick)} fill={C.s450} border={C.s350} />
+        <Composer t={t} text={CTA_PROMPT} running={false} send={clickState(t, T.ctaClick - 0.15, T.ctaClick)} fill={C.s450} border={C.s350} />
         <Cursor x={cur.x} y={cur.y} opacity={win(t, T.ctaIn + 0.1, 0.25, T.titleIn, 0.01)} />
       </div>
     </AbsoluteFill>
