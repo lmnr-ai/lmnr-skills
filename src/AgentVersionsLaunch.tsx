@@ -24,9 +24,13 @@ const pageState = (t: number): PageState => ({
 });
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
-const DOT = PAGE.v3Dot(DIFF_SCROLL);
-/** Both diffs, centred a little low so they clear the text. */
-const DIFFS_Y = (PAGE.details('prompt', DIFF_SCROLL) + PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH) / 2 + 30;
+/**
+ * v3's dot, the target of the zoom to blank. Measured on stills at s ≈ 40, the rendered dot sits 2 px right of and
+ * 1 px below PAGE.v3Dot (sub-pixel font and flex rounding in the pill); at s 600 that is 1200 px, so it matters.
+ */
+const DOT = { x: PAGE.v3Dot(DIFF_SCROLL).x + 2, y: PAGE.v3Dot(DIFF_SCROLL).y + 1 };
+/** Both diffs, centred a little low so they clear the text's blur. */
+const DIFFS_Y = (PAGE.details('prompt', DIFF_SCROLL) + PAGE.details('tools', DIFF_SCROLL) + PAGE.toolsH) / 2 + 40;
 
 /** The page with the Agents list and the agent's title, chart and version skeletons below. */
 const PAGE_CAM = { x: 744, y: 360, s: 1.5 };
@@ -34,7 +38,8 @@ const PAGE_CAM = { x: 744, y: 360, s: 1.5 };
 const CHART_CAM = { x: 968, y: 410, s: 1.75 };
 /** Tight on v3's row for the click (its pill and title fill the frame). */
 const CLICK_CAM = { x: PAGE.v3Row(0).x - 60, y: PAGE.v3Row(0).y + 8, s: 3.4 };
-const DIFFS_CAM = { x: 975, y: DIFFS_Y, s: 1.65 };
+/** Tight on both diffs, the window's right edge at the frame's (the dive then pans up to v3's dot as it zooms). */
+const DIFFS_CAM = { x: 832, y: DIFFS_Y, s: 2.0 };
 
 const UI_CAMERA = derived((): Key<Cam>[] => [
   { t: 0, v: PAGE_CAM },

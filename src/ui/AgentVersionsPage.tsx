@@ -319,7 +319,8 @@ function VersionRow({ v, i, y, h, open, appear, hover, pressed, prHover = 0 }: {
             color: latest ? C.fg : C.fg2,
           }}
         >
-          <span style={{ width: 6, height: 6, borderRadius: 3, background: vColor(v.n) }} />v{v.n}
+          <span style={{ width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: vColor(v.n) }} />
+          <span style={{ whiteSpace: 'nowrap' }}>v{v.n}</span>
         </span>
         {!last && <div style={{ width: 1, flex: 1, background: C.border }} />}
       </div>

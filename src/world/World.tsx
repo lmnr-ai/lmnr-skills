@@ -24,7 +24,7 @@ const MODELS = page(760, PAGE.details('releases') + 10);
 const PR_SCROLL = Math.round(PAGE.pr(0).y - (PAGE.details('releases') + 30));
 
 /** Scale of each framing (before fitCam shrinks it above the text band). */
-const S = { a: 1.2, b: 1.4, c: 1.24, chart: 1.65, models: 2.0 };
+const S = { a: 1.2, b: 1.4, c: 1.24, chart: 1.9, models: 2.0 };
 
 const CAMERA = derived((): Key<Cam>[] => [
   // A: the calls and their agents
