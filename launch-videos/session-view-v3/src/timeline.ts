@@ -5,8 +5,8 @@ import tuned from './timings.json';
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
  * A showcase: product moments only, then end cards.
- *   product  0 – 18.3   sessions → one chat → the failed turn → its trace beside the chat → a live turn
- *   end   18.3 – 25.0   end cards: laminar.sh/docs/tracing/sessions, then the logo
+ *   product  0 – 17.3   sessions → one chat → the failed turn → its trace beside the chat → a live turn
+ *   end   17.3 – 24.0   end cards: laminar.sh/docs/tracing/sessions, then the logo
  */
 export const T = {
   // ── Product ───────────────────────────────────────────────
@@ -22,14 +22,14 @@ export const T = {
   clickZoom: 6.3, // "Open its trace": tight on the failed turn's worked row
   clickTrace: 7.7,
   pullBack: 8.0, // "right beside the chat.": the panel and the thread together
-  zoomPanel: 10.9, // "See exactly what failed.": the transcript, with the failed tool call
-  liveTurn: 13.7, // "New turns arrive live.": the bottom of the thread, a new turn arrives
-  liveReply: 15.1,
+  zoomPanel: 10.4, // "See exactly what failed.": the transcript, with the failed tool call
+  liveTurn: 13.2, // "New turns arrive live.": the bottom of the thread, a new turn arrives
+  liveReply: 14.6,
 
   // ── End cards (hard cuts, as in the Signals video) ────────
-  titleIn: 18.3, // "laminar.sh/docs/tracing/sessions"
-  titleSub: 21.6, // the Laminar logo
-  end: 25.0,
+  titleIn: 17.3, // "laminar.sh/docs/tracing/sessions"
+  titleSub: 20.6, // the Laminar logo
+  end: 24.0,
 };
 
 /** The script (script.md), one phrase per reveal. */
@@ -42,9 +42,9 @@ export const SUBTITLES: Subtitle[] = [
   { start: 1.8, end: 3.5, text: 'as one chat.' }, // T.turnsIn
   { start: 4.0, end: 6.1, text: 'Spot where it went wrong.' }, // T.frameTurn: the 2h 16m wait, then the turn with the error
   { start: 6.5, end: 7.9, text: 'Open its trace' }, // T.clickZoom
-  { start: 8.1, end: 10.6, text: 'right beside the chat.' }, // T.pullBack
-  { start: 11.1, end: 13.4, text: 'See exactly what failed.' }, // T.zoomPanel
-  { start: 13.9, end: 17.6, text: 'New turns arrive live.' }, // T.liveTurn
+  { start: 8.1, end: 10.1, text: 'right beside the chat.' }, // T.pullBack
+  { start: 10.6, end: 12.9, text: 'See exactly what failed.' }, // T.zoomPanel
+  { start: 13.4, end: 16.6, text: 'New turns arrive live.' }, // T.liveTurn
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

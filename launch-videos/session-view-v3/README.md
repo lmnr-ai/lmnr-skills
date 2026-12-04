@@ -1,8 +1,9 @@
-# Session View launch video (v2)
+# Session View launch video (v3, showcase)
 
-Second cut of the Session View launch film (LAM-2646), rebuilt on the `launch-video` skill's example engine.
-51.3 s, 1920×1080, 30 fps, Remotion. Two compositions: `SessionViewLaunchText` (on-screen text, the main cut) and
-`SessionViewLaunch` (subtitles). Every frame is a pure function of time.
+Third cut of the Session View launch film (LAM-2649): a 24 s showcase. It shows only product moments, back to back, then the end cards.
+1920×1080, 30 fps, Remotion. Two compositions: `SessionViewLaunchText` (on-screen text, the main cut) and
+`SessionViewLaunch` (subtitles). Every frame is a pure function of time. Built from the v2 source
+(`launch-videos/session-view-v2`): same UI recreations and camera/text engine, with the world scenes deleted.
 
 ```sh
 npm i
@@ -16,18 +17,20 @@ npm run render       # -> out/session-view-launch.mp4 (subtitles)
 | --- | --- |
 | `src/timeline.ts` | Every beat and the on-screen phrases, in seconds |
 | `src/data.ts` | Fictional demo data (an online store's support agent, session `refund-chat-4821`, 3 turns + a live one) |
-| `src/SessionViewLaunch.tsx` | Composition: UI camera + cursor, zoom into the LLM icon to blank, world, end cards, text band or subtitles |
+| `src/SessionViewLaunch.tsx` | Composition: UI camera + cursor, end cards, text band (eased progressive blur) or subtitles |
 | `src/ui/` | Session View recreated from `lmnr/frontend/components/traces/chat-session-view/`: sessions table, thread, trace panel |
-| `src/world/TraceTile.tsx` | A trace on the 40 px grid: counts header, one row per span, session id footer |
-| `src/world/World.tsx` | World camera and scenes: a trace, traces grouped by session id, trace → turn, the card growing into the app |
+| `src/look.ts` | Backdrop and text-band colours (the editor's Style panel) |
 | `src/tune/` | DialKit editor |
 
-## Chapters
+## What plays
 
-1. **0–10.8 s, product.** Sessions arrive one by one → click `refund-chat-4821` → its turns arrive one by one →
-   the `2h 16m` divider and the failed turn → zoom into the turn's LLM icon until the frame is blank.
-2. **10.8–29.6 s, world.** The failed turn's trace (spans one by one) → traces from other sessions → this session's
-   traces line up in the session → the trace fills a turn (message, work, reply) → the turn card grows into the app.
-3. **29.6–44.3 s, payoff.** Tight on the worked row, click "Open trace" → the trace beside the chat → the failed
-   tool call in the transcript → a new turn arrives live, held.
-4. **44.3–51.3 s, end cards.** `laminar.sh/docs/tracing/sessions`, then the Laminar logo.
+| Time | On screen | Picture |
+| --- | --- | --- |
+| 0.3 | Every conversation | Sessions arrive one by one, click `refund-chat-4821` |
+| 1.8 | as one chat. | Its turns arrive one by one |
+| 4.0 | Spot where it went wrong. | The `2h 16m` wait and the turn with 1 error under it |
+| 6.5 | Open its trace | Tight on the worked row, click "Open trace" |
+| 8.1 | right beside the chat. | The trace panel beside the thread |
+| 10.6 | See exactly what failed. | The transcript, with the failed `get_refund_status` call |
+| 13.4 | New turns arrive live. | A new turn arrives at the bottom of the thread, held |
+| 17.3 | | End cards: `laminar.sh/docs/tracing/sessions`, then the Laminar logo (to 24.0) |
