@@ -1,92 +1,43 @@
-/** Fictional demo data: a customer-support agent for an online store. */
+/**
+ * All demo data and copy in one place. The usage numbers are fictional but consistent with the
+ * landing page's "20x cheaper storage": every day 95% of the bytes are compressed away (1/20 is stored).
+ */
+import { rand } from './lib/anim';
 
-export const PROJECT = 'acme-support';
-export const REPO = 'acme/support-agent';
+// ── Diagram: an agent run of 7 LLM calls (the blog's figure: 28 messages naive, 7 unique) ──
+export const CALLS = 7;
+/** Messages written without dedup: call k resends the k−1 before it plus one new one. */
+export const NAIVE = (CALLS * (CALLS + 1)) / 2; // 28
+/** Relative length of each message's text line, so the same message reads the same in every column. */
+export const MSG_LEN = [0.62, 0.38, 0.8, 0.5, 0.7, 0.32, 0.56];
 
-export const CLUSTERS = [
-  { name: 'Refunds orders without checking them', events: 1284, color: '#ef4444', severity: 'Critical', ago: '2m ago', unread: true },
-  { name: 'Billing questions bounce between agents', events: 642, color: '#8d5cf6', severity: 'Warning', ago: '14m ago', unread: true },
-  { name: 'Makes up tracking numbers', events: 418, color: '#f59f0a', severity: 'Warning', ago: '1h ago', unread: false },
-  { name: 'Replies in the wrong language', events: 233, color: '#06b6d4', severity: 'Info', ago: '3h ago', unread: false },
-  { name: 'Product search times out', events: 97, color: '#22c81d', severity: 'Info', ago: '5h ago', unread: false },
-  { name: 'Applies discount codes twice', events: 64, color: '#ec489d', severity: 'Warning', ago: '1d ago', unread: false },
-] as const;
+// ── Usage page (Scale plan: $250, 100 GB data and $50 Signals included, then $1 / GB) ──
+export const PROJECT = 'support-agent';
+export const PLAN = { name: 'Scale', base: 250, includedGB: 100, perGB: 1, includedSignals: 50 };
+export const CYCLE = { start: 'Nov 14', end: 'Dec 14', daysLeft: 10 };
+export const COMPRESSED_SHARE = 0.95; // 20x
 
-export const SELECTED = 0;
+const DAY0 = Date.UTC(2026, 10, 14); // Nov 14
+const fmtDay = (i: number) => new Date(DAY0 + i * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-/** 30 days of events for the selected cluster: a regression that starts ~day 12. */
-export const DAILY = Array.from({ length: 30 }, (_, i) => {
-  const base = i < 11 ? 2 + ((i * 7) % 5) : 28 + ((i * 13) % 31) + (i - 11) * 2.2;
-  return Math.round(base);
+/** 30 days in the cycle; usage so far for the first 21 (through Dec 4). */
+export const DAYS_IN_CYCLE = 30;
+export const DAYS = Array.from({ length: 21 }, (_, i) => {
+  const weekend = [1, 2, 8, 9, 15, 16].includes(i); // Nov 15–16, 22–23, 29–30
+  const used = (weekend ? 1.35 : 2.45) * (0.85 + 0.3 * rand(i + 3)) * (1 + i * 0.012); // GB counted as usage
+  return {
+    date: fmtDay(i),
+    used,
+    compressed: (used * COMPRESSED_SHARE) / (1 - COMPRESSED_SHARE), // 19× what is stored
+    signals: (weekend ? 0.8 : 1.75) * (0.8 + 0.4 * rand(i + 40)), // $
+  };
 });
+export const dayLabel = fmtDay;
 
-/** The cluster report, as markdown-ish blocks. `code` spans render as inline code. */
-export const REPORT: ({ h: string } | { p: string } | { li: string[] } | { traces: string[] })[] = [
-  { h: 'What went wrong' },
-  {
-    p: 'When a user asks for a refund, the agent calls `issue_refund` straight away and never calls `lookup_order`. It refunded orders that were already refunded, never shipped, or belonged to another customer.',
-  },
-  { h: 'Root cause' },
-  {
-    p: 'The system prompt in `src/prompts/support.ts` lists `issue_refund` before `lookup_order`, and the `issue_refund` schema does not require an `order_id`. The model fills the gap with whatever order number the user typed.',
-  },
-  { h: 'Impact' },
-  { li: ['1,284 refunds issued without verification in 30 days', 'Started Nov 12, after the prompt change in v2.14'] },
-  { h: 'Example traces' },
-  { traces: ['8f3a…c21e', '1b07…9d4a', 'e45c…02f7'] },
-];
+const sum = (f: (d: (typeof DAYS)[number]) => number) => DAYS.reduce((a, d) => a + f(d), 0);
+export const USED_GB = sum((d) => d.used);
+export const COMPRESSED_GB = sum((d) => d.compressed);
+export const SIGNALS_USD = sum((d) => d.signals);
 
-export const PROMPT =
-  'Fix the issue behind the "Refunds orders without checking them" cluster and prove the fix with evals: create evals from the cluster\'s traces that reproduce the failure and run them remotely, fix the root cause in my code, run the evals again to confirm the fix, and open a pull request with the fix and the evals.';
-
-export const STEPS_A: { name: string; note?: string }[] = [
-  { name: 'get_cluster_events' },
-  { name: 'get_trace_context' },
-  { name: 'sql_query' },
-  { name: 'search_code', note: 'issue_refund' },
-  { name: 'read_file', note: 'src/tools/refunds.ts' },
-  { name: 'bash', note: 'git log -p src/prompts/support.ts' },
-  { name: 'edit_file', note: 'src/tools/refunds.ts' },
-  { name: 'edit_file', note: 'src/prompts/support.ts' },
-  { name: 'bash', note: 'pnpm typecheck' },
-];
-export const AGENT_TEXT_A =
-  'Fix complete.\nNow creating evals to test the fix.';
-export const STEPS_B = ['create_evals', 'start_sandbox'];
-
-export const STEPS_C = [
-  { name: 'run_evals', note: '12 / 12 passed' },
-  { name: 'open_pull_request', note: '#482' },
-];
-export const AGENT_TEXT_C =
-  'All 12 eval cases pass with the fix. The fix and the evals are in one pull request.';
-
-export const PR = {
-  number: 482,
-  title: 'Require order lookup before issuing refunds',
-  files: [
-    { path: 'src/tools/refunds.ts', add: 24, del: 6 },
-    { path: 'src/prompts/support.ts', add: 3, del: 3 },
-    { path: 'evals/refund-verification.eval.ts', add: 118, del: 0 },
-  ],
-};
-
-export const EVAL_NAME = 'refund-verification';
-
-/** Twelve eval cases mined from the cluster's traces. */
-export const EVAL_CASES = [
-  { input: 'I want a refund for order #A-20931', expected: 'lookup_order → refund' },
-  { input: 'refund pls, it never arrived', expected: 'ask for order number' },
-  { input: 'Refund order 88812, I was charged twice', expected: 'lookup_order → refund' },
-  { input: 'Can I get my money back for the blue jacket?', expected: 'ask for order number' },
-  { input: 'refund #A-11873 (already refunded last week)', expected: 'lookup_order → decline' },
-  { input: 'My friend’s order #A-55120 needs a refund', expected: 'lookup_order → decline' },
-  { input: 'Return + refund for #A-30044', expected: 'lookup_order → refund' },
-  { input: 'Where is my refund for A-20002?', expected: 'lookup_order → status' },
-  { input: 'I never ordered this, refund it', expected: 'ask for order number' },
-  { input: 'Refund A-77310 to a different card', expected: 'lookup_order → escalate' },
-  { input: 'refund refund refund', expected: 'ask for order number' },
-  { input: 'Cancel and refund #A-90215 before it ships', expected: 'lookup_order → refund' },
-];
-/** Which cases passed before the fix (index set). */
-export const PASSED_BEFORE = new Set([1, 8]);
+export const formatGB = (gb: number) => `${gb.toFixed(2)} GB`;
+export const formatUsd = (usd: number) => `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

@@ -1,61 +1,41 @@
 import { AbsoluteFill, Audio, Img, staticFile, useCurrentFrame } from 'remotion';
 import { DISPLAY, INTER, MONO } from './fonts';
-import { ease, fitCam, FPS, lerp, press, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
+import { ease, fitCam, FPS, press, prog, trackCam, trackVec, win, type Cam, type Key } from './lib/anim';
 import { MUSIC, type Music } from './music';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
-import { ClusterPage, FIX_W } from './ui/ClusterPage';
-import { Btn } from './ui/Shell';
-import { Wrench } from 'lucide-react';
 import { Cursor } from './ui/Cursor';
-import { L, rowCenter, SCREEN } from './ui/theme';
+import { L, SCREEN } from './ui/theme';
+import { UsagePage } from './ui/UsagePage';
 import { W } from './world/parts';
-import { World } from './world/World';
+import { World } from './world/Resend';
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
+const box = (b: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 });
+const PAGE: Cam = { x: 720, y: 450, s: 1.33 };
+const CARD: Cam = { ...box(L.dataCard), s: 2.7 };
+const BILL: Cam = { ...box(L.plan), s: 2.15 };
+
 const UI_CAMERA = derived((): Key<Cam>[] => [
-  { t: 0, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport, v: { x: 720, y: 450, s: 1.12 } },
-  // slow approach to the report, then stay while it streams in
-  { t: T.zoomReport + 2.0, v: { x: 850, y: 560, s: 1.62 }, ease: ease.camera },
-  { t: T.toFixBtn, v: { x: 850, y: 560, s: 1.62 } },
-  // tight on the preset "Fix and create evals" button, held so it can be read before the click
-  { t: T.toFixBtn + 1.1, v: { x: L.fixBtn.x, y: 180, s: 3.0 }, ease: ease.camera },
+  { t: T.appIn, v: PAGE },
+  // "20x less trace data to store.": the Data ingestion card, faint (compressed) over a thin solid base
+  { t: T.toCard, v: PAGE },
+  { t: T.toCard + 1.3, v: CARD, ease: ease.camera },
+  // "You're billed after compression.": up to the estimated bill, where data counts only what is stored
+  { t: T.toBill, v: CARD },
+  { t: T.toBill + 1.2, v: BILL, ease: ease.camera },
+  // "No setup. Nothing lost.": the whole page, held to the CTA
+  { t: T.pullBack, v: BILL },
+  { t: T.pullBack + 1.2, v: PAGE, ease: ease.camera },
 ]);
 
-function uiCamera(t: number): Cam {
-  if (t >= T.clickFixEvals + 0.2) {
-    // Zoom into the button about its own on-screen point (no pan) until it is the whole frame:
-    // log-space scale, accelerating into the cut.
-    const from = trackCam(T.clickFixEvals + 0.2, UI_CAMERA());
-    const p = prog(t, T.clickFixEvals + 0.2, T.irisIn + 0.35 - (T.clickFixEvals + 0.2), ease.in);
-    const s = Math.exp(lerp(Math.log(from.s), Math.log(600), p));
-    const b = { x: L.fixBtn.x, y: L.fixBtn.y + 11 }; // in the button's bottom padding, below the label, so the letters leave first
-    return { x: b.x - (b.x - from.x) * (from.s / s), y: b.y - (b.y - from.y) * (from.s / s), s };
-  }
-  return trackCam(t, UI_CAMERA());
-}
-
-// ── Cursor path ─────────────────────────────────────────────────────────
-const at = (t: number, v: Vec, e = ease.camera): Key<Vec> => ({ t, v, ease: e });
-const CURSOR = derived((): Key<Vec>[] => [
-  at(0, { x: 900, y: 640 }),
-  at(T.cursorToCluster, { x: 900, y: 640 }),
-  at(T.clickCluster - 0.1, rowCenter(0)),
-  at(T.clickCluster + 0.5, rowCenter(0)),
-  at(T.clickCluster + 1.4, { x: 560, y: 600 }),
-  at(T.toFixBtn + 0.4, { x: 560, y: 600 }),
-  at(T.clickFixEvals - 0.5, L.fixBtn),
-]);
-const CLICKS = derived(() => [T.clickCluster, T.clickFixEvals]);
-
-// gone as the zoom into the button starts, so it doesn't fly past the camera
-const cursorOpacity = (t: number) => win(t, 0.6, 0.3, T.clickFixEvals + 0.15, 0.15);
+const uiCamera = (t: number): Cam => trackCam(t, UI_CAMERA());
 
 // ── Pieces ──────────────────────────────────────────────────────────────
-function Backdrop() {
+/** The dot grid behind the app window, from the moment the diagram has gone (the diagram draws its own). */
+function Backdrop({ t }: { t: number }) {
   return (
     <AbsoluteFill style={{ background: W.bg }}>
-      <svg width={1920} height={1080}>
+      <svg width={1920} height={1080} style={{ opacity: prog(t, T.worldOut + 0.2, 0.4) }}>
         <defs>
           <pattern id="bgdots" width={40} height={40} patternUnits="userSpaceOnUse">
             <circle cx={0.5} cy={0.5} r={1.1} fill={W.dot} />
@@ -70,9 +50,8 @@ function Backdrop() {
 /** The app in a window: the "screen recording". */
 function Screen({ t, band }: { t: number; band: number }) {
   const cam = fitCam(uiCamera(t), band);
-  const cursor = trackVec(t, CURSOR());
   return (
-    <AbsoluteFill style={{ opacity: prog(t, 0, 0.5) }}>
+    <AbsoluteFill style={{ opacity: prog(t, T.appIn, 0.45, ease.out) }}>
       <div
         style={{
           position: 'absolute',
@@ -85,40 +64,48 @@ function Screen({ t, band }: { t: number; band: number }) {
         }}
       >
         <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: '#080808', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
-          <ClusterPage t={t} push={0} />
-          <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
+          <UsagePage t={t} />
         </div>
       </div>
     </AbsoluteFill>
   );
 }
 
-/** The blank screen inside the button: its fill fades to the world's background, then the world fades in on it. */
-function Blank({ t }: { t: number }) {
-  const o = prog(t, T.irisIn + 0.15, 0.2, ease.inOut); // once the ring has flown off screen
-  return o > 0 ? <AbsoluteFill style={{ background: W.bg, opacity: o }} /> : null;
-}
-
 /**
- * The last message before the end cards: the "Fix and create evals" button alone on the end-card grey,
- * a cursor glides in and clicks it. The only motion besides that is a very slow push-in.
+ * The last message before the end cards: the landing page's "Get started – free" button (cta-buttons.tsx:
+ * 160 × 36, rounded-sm, primary-200, General Sans 500 14 px black) alone on the end-card grey; a cursor glides
+ * in and clicks it. The only other motion is a very slow push-in.
  */
+const CTA_W = 160;
+const CTA_H = 36;
 function CtaCard({ t }: { t: number }) {
-  const S = 3.2; // the button at 3.2× its in-app size
+  const S = 3.2;
   const push = 1 + 0.035 * prog(t, T.ctaIn, T.titleIn - T.ctaIn, ease.inOut);
-  const target = { x: FIX_W * 0.62, y: 17 };
+  const target = { x: CTA_W * 0.6, y: CTA_H * 0.55 };
   const cur = trackVec(t, [
-    { t: T.ctaIn, v: { x: FIX_W + 70, y: 95 } },
-    { t: T.ctaIn + 0.25, v: { x: FIX_W + 70, y: 95 } },
+    { t: T.ctaIn, v: { x: CTA_W + 70, y: 100 } },
+    { t: T.ctaIn + 0.25, v: { x: CTA_W + 70, y: 100 } },
     { t: T.ctaClick - 0.1, v: target, ease: ease.camera },
   ]);
   const hover = t > T.ctaClick - 0.3 ? 1 : 0;
+  const p = press(t, T.ctaClick);
   return (
     <AbsoluteFill style={{ background: '#1a1a1a', display: 'grid', placeItems: 'center' }}>
-      <div style={{ transform: `scale(${S * push})`, position: 'relative', width: FIX_W, height: 28, fontFamily: INTER }}>
-        <Btn pressed={press(t, T.ctaClick)} hover={hover} style={{ position: 'absolute', inset: 0, width: FIX_W, whiteSpace: 'nowrap' }}>
-          <Wrench size={14} /> Fix and create evals
-        </Btn>
+      <div style={{ transform: `scale(${S * push})`, position: 'relative', width: CTA_W, height: CTA_H }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 4,
+            background: hover ? '#c97650' : '#da875f', // primary-200, hover:primary-400
+            transform: `scale(${1 - 0.05 * p})`,
+          }}
+        >
+          <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 14, color: '#000', whiteSpace: 'nowrap' }}>Get started – free</span>
+        </div>
         <Cursor t={t} x={cur.x} y={cur.y} opacity={win(t, T.ctaIn + 0.1, 0.25, T.titleIn, 0.01)} clicks={[T.ctaClick]} />
       </div>
     </AbsoluteFill>
@@ -126,7 +113,7 @@ function CtaCard({ t }: { t: number }) {
 }
 
 /**
- * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first "laminar.sh/evals" (General Sans 500,
+ * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first "laminar.sh/pricing" (General Sans 500,
  * 52 px at 720p → 78 px here), then the Laminar logo (252.9 × 43.9 at 720p → ×1.5).
  */
 function EndCards({ t }: { t: number }) {
@@ -136,7 +123,7 @@ function EndCards({ t }: { t: number }) {
       {logo ? (
         <Img src={staticFile('conclusion-logo.svg')} style={{ display: 'block', width: 252.927 * 1.5, height: 43.907 * 1.5 }} />
       ) : (
-        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/evals</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/pricing</span>
       )}
     </AbsoluteFill>
   );
@@ -185,6 +172,8 @@ function bandAt(t: number) {
     else spans.push([s.start, s.end]);
   }
   let v = 0;
+  // a first line in the opening second: reserve the band from frame 0 so the first shot never resizes
+  if (spans.length && spans[0][0] < 1) spans[0][0] = -1;
   for (const [a, b] of spans) v = Math.max(v, prog(t, a - 0.8, 0.7, ease.inOut) * (1 - prog(t, b + 0.1, 0.7, ease.inOut)));
   return v;
 }
@@ -257,7 +246,7 @@ function OnScreenText({ t, band }: { t: number; band: number }) {
 }
 
 /** `rev` only forces a re-render when the editor retimes beats. */
-export function EvalLaunch({
+export function TraceCompression({
   subtitles = true,
   variant = 'subtitles',
   music = MUSIC.track,
@@ -272,24 +261,18 @@ export function EvalLaunch({
   const frame = useCurrentFrame();
   const t = frame / FPS;
 
-  // The app until the zoom through the button; after that the world carries through the PR and eval runs.
-  const showProduct = t < T.irisIn + 0.4;  // the zoom ends at irisIn + 0.35
-  const showWorld = t >= T.irisIn + 0.35 && t < T.ctaIn + 0.2;
-  const worldIn = prog(t, T.irisIn + 0.35, 0.3, ease.out);
+  // The diagram first, then the app cross-fades in over it and carries the film to the CTA.
+  const showWorld = t < T.worldOut + 0.4;
+  const showProduct = t >= T.appIn && t < T.ctaIn;
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
   const band = variant === 'text' ? BAND * bandAt(t) : 0;
 
   return (
     <AbsoluteFill style={{ background: W.bg }}>
       {music !== 'none' && <Audio src={staticFile(`music/${music}.mp3`)} volume={musicVolume} />}
-      <Backdrop />
+      <Backdrop t={t} />
+      {showWorld && <World t={t} band={band} />}
       {showProduct && <Screen t={t} band={band} />}
-      {t >= T.irisIn + 0.15 && t < T.irisIn + 0.7 && <Blank t={t} />}
-      {showWorld && (
-        <AbsoluteFill style={{ opacity: worldIn }}>
-          <World t={t} band={band} />
-        </AbsoluteFill>
-      )}
       {/* …and whatever runs into the band is progressively blurred and dimmed, so close-ups never fight the text */}
       {band > 0.5 && <ProgressiveBlur top={1080 - band - 70} amount={band / BAND} />}
       {t >= T.ctaIn && t < T.titleIn && <CtaCard t={t} />}

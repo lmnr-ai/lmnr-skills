@@ -1,13 +1,13 @@
 import { Composition } from 'remotion';
-import { EvalLaunch } from './EvalLaunch';
+import { TraceCompression } from './TraceCompression';
 import { FPS } from './lib/anim';
 import { durationS } from './timeline';
 
 export const RemotionRoot = () => (
   <>
     <Composition
-      id="EvalLaunch"
-      component={EvalLaunch}
+      id="TraceCompression"
+      component={TraceCompression}
       durationInFrames={Math.round(durationS() * FPS)}
       fps={FPS}
       width={1920}
@@ -16,8 +16,8 @@ export const RemotionRoot = () => (
     />
     {/* On-screen text instead of subtitles, for watching without sound */}
     <Composition
-      id="EvalLaunchText"
-      component={EvalLaunch}
+      id="TraceCompressionText"
+      component={TraceCompression}
       durationInFrames={Math.round(durationS() * FPS)}
       fps={FPS}
       width={1920}

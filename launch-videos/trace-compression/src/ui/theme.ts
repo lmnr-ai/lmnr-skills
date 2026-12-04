@@ -1,6 +1,6 @@
 /**
- * Laminar dark theme, resolved from lmnr-private/frontend/app/globals.css.
- * The UI is laid out on a 1440×900 "screen": the app's content card, without sidebar or browser chrome.
+ * Laminar dark theme, resolved from lmnr/frontend/app/globals.css.
+ * The UI is laid out on a 1440×900 "screen": the settings page with its own sidebar, no browser chrome.
  */
 export const C = {
   bg: '#080808', // --background (surface-200)
@@ -34,21 +34,24 @@ export const C = {
 export const MONO_UI = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 export const SCREEN = { w: 1440, h: 900 };
-export const PANEL_W = 420;
-export const PANEL_X = SCREEN.w - PANEL_W;
 
-/** Layout before the agent panel opens (it pushes the content when it does). */
+/** Chart colours from globals.css (--chart-1 data, --chart-2 Signals) and the "Compressed" opacity (usage/utils.ts). */
+export const DATA_COLOR = '#2f6dda';
+export const SIGNALS_COLOR = '#7730e5';
+export const COMPRESSED_OPACITY = 0.3;
+
+/**
+ * Settings layout (shared-settings/index.tsx): 48 px header, w-72 settings sidebar, then the section
+ * in a max-w-3xl column centred in what is left, px-4. Boxes are in screen px; the camera targets them.
+ */
+const SIDEBAR_W = 288;
+const COL_X0 = SIDEBAR_W + (SCREEN.w - SIDEBAR_W - 768) / 2 + 16; // 496
 export const L = {
   header: 48,
-  listW: 412, // 28.57% of the content width
-  detail: { x0: 424, y0: 48, x1: 1428, y1: 888 },
-  rowY0: 179,
-  rowH: 50,
-  fixBtn: { x: 1126, y: 72 }, // centre of the preset "Fix and create evals" button
-  dialog: { x0: 432, y0: 172, w: 576, h: 556 },
+  sidebarW: SIDEBAR_W,
+  col: { x0: COL_X0, x1: COL_X0 + 736 },
+  top: 56,
+  plan: { x0: COL_X0, y0: 148, x1: COL_X0 + 736, y1: 476 },
+  dataCard: { x0: COL_X0, y0: 508, x1: COL_X0 + 360, y1: 846 },
+  signalsCard: { x0: COL_X0 + 376, y0: 508, x1: COL_X0 + 736, y1: 846 },
 };
-
-export const rowCenter = (i: number) => ({ x: 16 + (L.listW - 32) / 2, y: L.rowY0 + i * (L.rowH + 2) + L.rowH / 2 });
-export const connectBtn = { x: L.dialog.x0 + 56 + 72, y: L.dialog.y0 + 212 };
-export const repoRow = { x: L.dialog.x0 + 56 + 120, y: L.dialog.y0 + 312 + 16 };
-export const doneBtn = { x: L.dialog.x0 + L.dialog.w - 24 - 30, y: L.dialog.y0 + 504 + 14 };

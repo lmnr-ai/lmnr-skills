@@ -1,11 +1,11 @@
 import { Player, type PlayerRef } from '@remotion/player';
 import { DialRoot, DialTimeline, useDialKit, useDialTimeline, type DialConfig, type TimelineConfig } from 'dialkit';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EvalLaunch } from '../EvalLaunch';
+import { TraceCompression } from '../TraceCompression';
 import { FPS } from '../lib/anim';
 import { applyTimings, DEFAULT_SUBTITLES, DEFAULT_T, SUBTITLES, T, type Beat, type Timings, type Variant } from '../timeline';
 import { MUSIC, TRACKS, type MusicSettings } from '../music';
-import { applyStyle, STYLE, STYLE_DEFAULTS, type Box, type Style } from '../world/style';
+import { applyStyle, STYLE, STYLE_DEFAULTS, type Style } from '../world/style';
 
 /**
  * The DialKit editor: the film in a bare Remotion <Player>, scrubbed by DialKit's timeline dock.
@@ -16,11 +16,11 @@ import { applyStyle, STYLE, STYLE_DEFAULTS, type Box, type Style } from '../worl
 
 // Chapters, by the first beat of each (timeline.ts key order).
 const CHAPTERS: [string, Beat][] = [
-  ['Product', 'introIn'],
-  ['World', 'irisIn'],
-  ['Title', 'titleIn'],
+  ['World', 'worldIn'],
+  ['Product', 'appIn'],
+  ['Ending', 'ctaIn'],
 ];
-const NOT_TIMES: Beat[] = ['clusterGap']; // a spacing, not a moment
+const NOT_TIMES: Beat[] = ['callGap']; // a spacing, not a moment
 
 const BEAT_W = 0.25; // beats are moments; clips just need to be grabbable
 const subKey = (i: number) => `${String(i + 1).padStart(2, '0')} ${DEFAULT_SUBTITLES[i].text.slice(0, 32)}…`;
@@ -69,35 +69,19 @@ function readTimings(tl: unknown): Timings {
 }
 
 // ── Style dials ─────────────────────────────────────────────────────────
-const color = (v: string) => ({ type: 'color' as const, default: v });
-const border = (v: string) => ({ type: 'select' as const, options: ['none', 'solid', 'dashed'], default: v });
-const boxDials = (b: Box) => ({
-  fill: color(b.fill),
-  border: border(b.border),
-  borderColor: color(b.borderColor),
-  borderWidth: [b.borderWidth, 0.5, 6, 0.25] as [number, number, number, number],
-  dash: [b.dash, 1, 24, 0.5] as [number, number, number, number],
-  gap: [b.gap, 1, 24, 0.5] as [number, number, number, number],
-});
+/** Generated from world/style.ts: '#…' strings become colour pickers, numbers sliders, booleans toggles. */
 function styleDials(): DialConfig {
-  const S = STYLE;
-  return {
-    layout: { gap: [S.layout.gap, 0, 12, 0.5] },
-    labels: { size: [S.labels.size, 8, 48, 1], weight: [S.labels.weight, 100, 900, 100], color: color(S.labels.color), top: [S.labels.top, -120, 460, 1], equals: S.labels.equals },
-    production: boxDials(S.production),
-    sandbox: boxDials(S.sandbox),
-    slots: { border: border(S.slots.border), color: color(S.slots.color), width: [S.slots.width, 0.5, 4, 0.25], dash: [S.slots.dash, 1, 16, 0.5], gap: [S.slots.gap, 1, 16, 0.5] },
-    wires: { color: color(S.wires.color), width: [S.wires.width, 0.25, 4, 0.25] },
-    packets: {
-      flowing: S.packets.flowing,
-      color: color(S.packets.color),
-      length: [S.packets.length, 2, 40, 0.5],
-      width: [S.packets.width, 0.5, 6, 0.25],
-      speed: [S.packets.speed, 0.1, 4, 0.05],
-      count: [S.packets.count, 0, 10, 1],
-      round: S.packets.round,
-    },
-  };
+  const out: Record<string, Record<string, unknown>> = {};
+  for (const [group, vals] of Object.entries(STYLE)) {
+    const g: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(vals as Record<string, unknown>)) {
+      if (typeof v === 'string') g[k] = { type: 'color' as const, default: v };
+      else if (typeof v === 'number') g[k] = v <= 1 ? [v, 0, 1, 0.05] : [v, 0, Math.max(48, v * 3), 1];
+      else g[k] = v;
+    }
+    out[group] = g;
+  }
+  return out as DialConfig;
 }
 
 /** Only what differs from the code defaults, so style.json stays small. */
@@ -121,7 +105,7 @@ const hash = (s: string) => {
 /** Where the playhead was before the last reload. */
 const START_AT = (() => {
   try {
-    return Number(sessionStorage.getItem('eval-launch:time')) || 0;
+    return Number(sessionStorage.getItem('trace-compression:time')) || 0;
   } catch {
     return 0;
   }
@@ -130,20 +114,20 @@ const START_AT = (() => {
 export function App() {
   // Built once from code defaults + timings.json; the persist key changes whenever those do.
   const config = useMemo(buildConfig, []);
-  const key = useMemo(() => `eval-launch:v2:${hash(JSON.stringify(config))}`, [config]);
+  const key = useMemo(() => `trace-compression:v1:${hash(JSON.stringify(config))}`, [config]);
   // The id carries the hash too: DialKit otherwise re-seeds a re-registered panel from its in-memory values,
   // so stale beats survived edits to the code defaults.
-  const timeline = useDialTimeline('Auto-evals', config, { id: key, autoplay: false, persist: { key } });
+  const timeline = useDialTimeline('Trace compression', config, { id: key, autoplay: false, persist: { key } });
 
   // Music: the Player is only ever seeked (DialKit owns the clock), so a plain <audio> follows the timeline instead.
   const musicCfg = useMemo(
     () => ({ track: { type: 'select' as const, options: [...TRACKS], default: MUSIC.track }, volume: [MUSIC.volume, 0, 1, 0.05] as [number, number, number, number] }),
     [],
   );
-  const musicKey = useMemo(() => `eval-launch-music:v1:${hash(JSON.stringify(musicCfg))}`, [musicCfg]);
+  const musicKey = useMemo(() => `trace-compression-music:v1:${hash(JSON.stringify(musicCfg))}`, [musicCfg]);
   const music = useDialKit('Music', musicCfg as DialConfig, { id: musicKey, persist: { key: musicKey } }) as unknown as MusicSettings;
   const styleCfg = useMemo(styleDials, []);
-  const styleKey = useMemo(() => `eval-launch-style:v2:${hash(JSON.stringify(styleCfg))}`, [styleCfg]);
+  const styleKey = useMemo(() => `trace-compression-style:v1:${hash(JSON.stringify(styleCfg))}`, [styleCfg]);
   const style = useDialKit('Style', styleCfg, { id: styleKey, persist: { key: styleKey } }) as unknown as Style;
   const styleOut = styleDiff(style);
   const styleSig = JSON.stringify(styleOut);
@@ -197,21 +181,21 @@ export function App() {
   useEffect(() => {
     if (!restored.current) return;
     try {
-      sessionStorage.setItem('eval-launch:time', String(timeline.time));
+      sessionStorage.setItem('trace-compression:time', String(timeline.time));
     } catch {}
   }, [timeline.time]);
 
   const [subs, setSubs] = useState(true);
   const [variant, setVariant] = useState<Variant>(() => {
     try {
-      return (sessionStorage.getItem('eval-launch:variant') as Variant) || 'subtitles';
+      return (sessionStorage.getItem('trace-compression:variant') as Variant) || 'subtitles';
     } catch {
       return 'subtitles';
     }
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem('eval-launch:variant', variant);
+      sessionStorage.setItem('trace-compression:variant', variant);
     } catch {}
   }, [variant]);
   const [status, setStatus] = useState('');
@@ -236,7 +220,7 @@ export function App() {
         <div className="stage">
           <Player
             ref={player}
-            component={EvalLaunch}
+            component={TraceCompression}
             inputProps={{ subtitles: subs, variant, rev, music: 'none' }}
             durationInFrames={Math.max(1, Math.round(T.end * FPS))}
             fps={FPS}
