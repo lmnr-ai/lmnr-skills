@@ -5,100 +5,71 @@ import tuned from './timings.json';
  * Defaults live here; retimes from the DialKit editor (npm run tune) land in timings.json and override them.
  *
  * Chapters:
- *   product  0 – 18.2   light UI "screen recording": cluster report → Fix → agent panel
- *   world   18.2 – 61.0   dark-grid visualization: sandboxes, production parity, PR
- *   evals   61.0 – 74.0     back to the UI: agent's PR message → eval runs page
- *   title   74.0 – 81.0     "Auto-evals" / "on Laminar"
+ *   product   0 – 10.8   UI "screen recording": sessions table → session view → zoom into the failed turn's LLM icon
+ *   world  10.8 – 27.9   dark-grid diagram: a trace, traces grouped by session id, trace → turn
+ *   payoff 27.9 – 40.6   back in the UI: open the failed turn's trace beside the chat, a live turn arrives
+ *   end    40.6 – 47.6   end cards: laminar.sh/docs/tracing/sessions, then the logo
  */
 export const T = {
-  // ── Product: cluster report ───────────────────────────────
+  // ── Product: sessions table → session view ────────────────
   introIn: 0.0,
-  clustersIn: 0.4, // "Laminar detects issues…": the clusters appear one at a time (hard cut each)
-  clusterGap: 0.12,
-  cursorToCluster: 0.8,
-  clickCluster: 1.4,
-  reportIn: 1.55,
-  chartGrow: 1.9,
-  zoomReport: 3.3, // push in on "what went wrong"
-  highlightCause: 4.3,
-  pullBack: 6.6,
-
-  // ── Product: Fix with evals ───────────────────────────────
-  clickFixEvals: 7.6,
-  panelIn: 7.7,
-  promptIn: 8.0,
-  stepsStart: 8.4,
-  stepGap: 0.2,
-  agentText: 10.4,
-  sandboxStep: 11.3,
-  zoomSpinner: 11.5,
+  rowsIn: 0.4, // "Every conversation is a session.": the sessions appear one at a time (hard cut each)
+  rowGap: 0.12, // a spacing, not a moment
+  cursorToRow: 1.5,
+  clickSession: 2.6,
+  sessionIn: 2.75,
+  turnsIn: 3.0, // "Session View shows it as one chat.": the turns appear one at a time
+  turnGap: 0.12, // a spacing, not a moment
+  frameTurn: 5.3, // "Long pauses are marked.": the 2h divider and the failed turn under it
+  zoomIcon: 10.0, // zoom into the failed turn's LLM icon (an empty speech bubble) until the frame is blank
 
   // ── World ─────────────────────────────────────────────────
-  irisIn: 12.3, // spinner match-cut into the dark grid
-  worldStart: 12.3,
-  evalsWrite: 12.7, // "…and writes evals": the eval tasks appear as a list, one per eval file in the PR
-  sandboxIn: 15.9, // "Each eval task runs…": one task opens up, the others leave
-  sandboxSplit: 17.3, // …and it morphs into the eval sandbox
+  cut: 10.8, // the frame is blank; the world fades in on it
+  spansIn: 11.2, // "Behind each turn is a trace.": the trace's spans appear one at a time
+  tracesIn: 13.7, // "Traces with the same session ID": more traces, each with its session id
+  groupTraces: 16.1, // "…become one session.": this session's traces line up, the others leave
+  focusTrace: 18.4, // "Each trace becomes a turn:": the failed trace moves left, an empty turn appears
+  mapInput: 20.6, // "the user's message,"
+  mapWork: 22.5, // "the work,"
+  mapReply: 24.4, // "and the reply."
+  zoomTurn: 26.8, // the finished turn's card grows into the app window
 
-  parityIn: 18.8, // production vs sandbox
-  parityQuestion: 20.0,
-
-  dbIn: 21.8, // 1. self-hosted services
-  seedPour: 22.6,
-
-  twinsIn: 25.6, // 2. twins
-  twinsMove: 26.4,
-
-  toolsIn: 29.4, // 3. learned tool responses
-  toolsLearn: 30.0,
-  toolsReplay: 31.4,
-  parityMatch: 32.8,
-
-  evalsRed: 33.4, // the fix, proven
-  fixApplied: 33.8,
-  evalsGreen: 34.0,
-  prCard: 34.0,
-  prEvals: 35.0, // "The eval cases…": evals/ and fixtures/ fill the file tree line by line
-  prFix: 36.6, // "…and the fix…": src/ files and the diff, line by line
-  prChrome: 38.0, // "…are in a PR": repo header, title and tabs slide down from the top
-
-  irisOut: 39.0, // PR card lands back in the agent panel
-
-  // ── Evals UI ──────────────────────────────────────────────
-  uiReturn: 39.0,
-  prMessage: 39.0,
-  clickEvalLink: 41.0,
-  evalPageIn: 41.2,
-  evalBars: 41.7,
-  evalRows: 42.2,
-  evalZoom: 43.4,
-  evalsOut: 48.4,
+  // ── Payoff: back in the UI ────────────────────────────────
+  uiReturn: 27.9, // the same turn, at the same size and place, in the app
+  clickZoom: 28.0, // "Open any turn's trace": tight on the worked row
+  clickTrace: 29.5,
+  pullBack: 29.8, // "…beside the chat.": the panel and the thread together
+  zoomPanel: 32.2, // "See what failed…": the transcript, with the failed tool call
+  liveTurn: 35.4, // "New turns arrive live.": the bottom of the thread, a new turn arrives
+  liveReply: 37.0,
 
   // ── End cards (hard cuts, as in the Signals video) ────────
-  titleIn: 48.8, // "laminar.sh/evals"
-  titleSub: 52.4, // the Laminar logo
-  end: 56.0,
+  titleIn: 40.6, // "laminar.sh/docs/tracing/sessions"
+  titleSub: 44.1, // the Laminar logo
+  end: 47.6,
 };
 
-/** Script lines from LAM-2617, shown as subtitles until the voiceover lands. */
+/** The script (script.md), one phrase per reveal. */
 export type Subtitle = { start: number; end: number; text: string };
 
 /** 'subtitles': boxed subtitles for a voiceover cut. 'text': on-screen text for watching without sound. */
 export type Variant = 'subtitles' | 'text';
 export const SUBTITLES: Subtitle[] = [
-  { start: 0.3, end: 3.0, text: 'Laminar detects issues in your agent traces.' },
-  { start: 3.2, end: 6.3, text: 'See what went wrong and why.' },
-  { start: 8.3, end: 10.9, text: 'Laminar makes a fix' }, // over the agent's fix steps → "Fix complete."
-  { start: 12.6, end: 15.6, text: 'and writes evals.' }, // as the eval tasks appear (T.evalsWrite)
-  { start: 15.8, end: 18.6, text: 'Each eval task runs in an isolated sandbox.' },
-  { start: 18.8, end: 21.6, text: 'Laminar makes the sandbox match production.' },
-  { start: 21.8, end: 25.3, text: 'Postgres and ClickHouse run in the sandbox with seed data.' },
-  { start: 25.6, end: 29.1, text: 'Slack, Linear, GitHub and Gmail use twins that mock real APIs.' },
-  { start: 29.4, end: 32.9, text: 'Tool calls replay responses learned from production.' },
-  { start: 34.9, end: 36.4, text: 'The eval cases' }, // T.prEvals: eval files fill the tree
-  { start: 36.5, end: 37.9, text: 'and the fix' }, // T.prFix: src/ files and the diff
-  { start: 38.0, end: 40.6, text: 'are in a PR.' }, // T.prChrome: the PR header slides in
-  { start: 41.2, end: 48.2, text: 'And the eval runs are ready on Laminar.' },
+  { start: 0.3, end: 2.5, text: 'Every conversation is a session.' }, // the sessions appear
+  { start: 2.9, end: 5.3, text: 'Session View shows it as one chat.' }, // T.turnsIn
+  { start: 5.6, end: 7.5, text: 'Long pauses are marked.' }, // T.frameTurn: the 2h 16m divider
+  { start: 7.7, end: 9.6, text: 'Every turn shows its work.' }, // the failed turn's worked row (2 LLM, 1 tool, 1 error)
+  { start: 11.2, end: 13.4, text: 'Behind each turn is a trace.' }, // T.spansIn
+  { start: 13.7, end: 15.9, text: 'Traces with the same session ID' }, // T.tracesIn
+  { start: 16.1, end: 18.0, text: 'become one session.' }, // T.groupTraces
+  { start: 18.4, end: 20.4, text: 'Each trace becomes a turn:' }, // T.focusTrace
+  { start: 20.6, end: 22.3, text: "the user's message," }, // T.mapInput
+  { start: 22.5, end: 24.2, text: 'the work,' }, // T.mapWork
+  { start: 24.4, end: 26.4, text: 'and the reply.' }, // T.mapReply
+  { start: 28.2, end: 30.0, text: "Open any turn's trace" }, // T.clickTrace
+  { start: 30.2, end: 32.0, text: 'beside the chat.' }, // T.pullBack
+  { start: 32.4, end: 35.2, text: 'See what failed without leaving the chat.' }, // T.zoomPanel
+  { start: 35.8, end: 39.6, text: 'New turns arrive live.' }, // T.liveTurn
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────

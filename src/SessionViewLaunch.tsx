@@ -1,54 +1,62 @@
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
+import { FOCUS } from './data';
 import { DISPLAY, INTER, MONO } from './fonts';
 import { ease, fitCam, FPS, lerp, prog, trackCam, trackVec, win, type Cam, type Key, type Vec } from './lib/anim';
 import { derived, SUBTITLES, T, type Variant } from './timeline';
-import { AgentPanel, returnTargets, sandboxSpinnerPos } from './ui/AgentPanel';
-import { ClusterPage } from './ui/ClusterPage';
 import { Cursor } from './ui/Cursor';
-import { EvalPage } from './ui/EvalPage';
-import { L, rowCenter, SCREEN } from './ui/theme';
+import { llmIconCenter, panelOpen, returnCam, ROWS, SessionPage, threadW, turnBox, workedCenter } from './ui/SessionPage';
+import { sessionRowCenter, SessionsPage } from './ui/SessionsPage';
+import { C, PANEL_W, SCREEN } from './ui/theme';
+import { TracePanel } from './ui/TracePanel';
 import { W } from './world/parts';
 import { World } from './world/World';
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
-const SPIN = derived(() => sandboxSpinnerPos(T.sandboxStep + 0.5));
-const RET_ = derived(returnTargets);
+const FULL = { x: 720, y: 450, s: 1.12 };
+const ICON = derived(() => llmIconCenter(FOCUS, T.zoomIcon));
 
 const UI_CAMERA = derived((): Key<Cam>[] => {
-  const RET = RET_();
+  const back = returnCam().cam;
+  // "Long pauses are marked." / "Every turn shows its work.": the 2h divider and the failed turn under it
+  const r = ROWS()[FOCUS];
+  const box = turnBox(FOCUS, 0);
+  const turn = { x: (box.x0 + box.x1) / 2, y: ((r.divider?.y ?? box.y0) + box.y1) / 2, s: 2.0 };
+  // the click: tight on the failed turn's worked row (the button about a quarter of the frame wide)
+  const w = workedCenter(FOCUS, T.clickTrace);
+  const click = { x: w.x + 40, y: w.y, s: 3.0 };
+  // the opened trace's transcript, with the end of the chat still beside it
+  const panel = { x: SCREEN.w - PANEL_W / 2 - 60, y: 300, s: 1.7 };
+  // the bottom of the thread, where the live turn arrives (clamped so the window fills the frame)
+  const live = { x: 640, y: 540, s: 1.5 };
   return [
-  { t: 0, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.zoomReport + 1.2, v: { x: 850, y: 560, s: 1.62 }, ease: ease.camera },
-  // straight from the report to the button (no pull back in between)
-  { t: T.clickFixEvals - 1.1, v: { x: 850, y: 560, s: 1.62 } },
-  // tight on the preset "Fix and create evals" button for the click (the app's top edge stays at the frame's top)
-  { t: T.clickFixEvals - 0.1, v: { x: L.fixBtn.x, y: 180, s: 3.0 }, ease: ease.camera },
-  { t: T.panelIn, v: { x: L.fixBtn.x, y: 180, s: 3.0 } },
-  { t: T.panelIn + 1.0, v: { x: 840, y: 380, s: 1.6 }, ease: ease.camera },
-  { t: T.sandboxStep, v: { x: 840, y: 380, s: 1.6 } },
-  // Return from the world: tight on the PR link, then breathe out.
-  { t: T.irisOut, v: { x: RET.pr.x, y: RET.pr.y, s: 2.4 } },
-  { t: T.irisOut + 1.8, v: { x: 845, y: 470, s: 1.6 }, ease: ease.camera },
-  { t: T.evalPageIn, v: { x: 845, y: 470, s: 1.6 } },
-  { t: T.evalPageIn + 0.9, v: { x: 720, y: 450, s: 1.12 }, ease: ease.camera },
-  { t: T.evalZoom, v: { x: 720, y: 450, s: 1.12 } },
-  { t: T.evalZoom + 1.4, v: { x: 600, y: 270, s: 1.6 }, ease: ease.camera },
-  { t: T.evalsOut, v: { x: 600, y: 270, s: 1.6 } },
-  { t: T.evalsOut + 0.8, v: { x: 720, y: 450, s: 0.7 }, ease: ease.camera },
+    { t: 0, v: FULL },
+    { t: T.frameTurn, v: FULL },
+    { t: T.frameTurn + 1.2, v: turn, ease: ease.camera },
+    { t: T.zoomIcon, v: turn },
+    // back from the world: the same turn, same size and place; then straight in on the button
+    { t: T.uiReturn, v: back },
+    { t: T.clickZoom, v: back },
+    { t: T.clickZoom + 1.1, v: click, ease: ease.camera },
+    { t: T.pullBack, v: click },
+    { t: T.pullBack + 1.2, v: FULL, ease: ease.camera },
+    { t: T.zoomPanel, v: FULL },
+    { t: T.zoomPanel + 1.2, v: panel, ease: ease.camera },
+    { t: T.liveTurn, v: panel },
+    { t: T.liveTurn + 1.2, v: live, ease: ease.camera },
   ];
 });
 
 function uiCamera(t: number): Cam {
-  if (t >= T.sandboxStep && t < T.irisOut) {
-    // Zoom straight into the start_sandbox spinner until its empty centre is the whole frame (the spinner ring is
-    // 5.25 px in radius, so at s 600 it sits ~3000 px off screen): log-space scale, accelerating into the cut.
-    const from = trackCam(T.sandboxStep, UI_CAMERA());
-    const p = prog(t, T.zoomSpinner, T.irisIn + 0.35 - T.zoomSpinner, ease.in);
+  if (t >= T.zoomIcon && t < T.uiReturn) {
+    // Zoom straight into the failed turn's LLM icon until its empty centre is the whole frame (the bubble's
+    // inside is ~5 px in radius, so at s 600 its outline sits ~3000 px off screen): log-space scale,
+    // accelerating into the cut.
+    const from = trackCam(T.zoomIcon, UI_CAMERA());
+    const p = prog(t, T.zoomIcon, T.cut + 0.35 - T.zoomIcon, ease.in);
     const s = Math.exp(lerp(Math.log(from.s), Math.log(600), p));
-    const f = prog(t, T.zoomSpinner, 0.75, ease.inOut); // centered on the spinner before the iris opens
-    const spin = SPIN();
-    return { x: lerp(from.x, spin.x, f), y: lerp(from.y, spin.y, f), s };
+    const f = prog(t, T.zoomIcon, 0.75, ease.inOut); // centred on the icon well before the blank
+    const c = ICON();
+    return { x: lerp(from.x, c.x, f), y: lerp(from.y, c.y, f), s };
   }
   return trackCam(t, UI_CAMERA());
 }
@@ -56,30 +64,25 @@ function uiCamera(t: number): Cam {
 // ── Cursor path ─────────────────────────────────────────────────────────
 const at = (t: number, v: Vec, e = ease.camera): Key<Vec> => ({ t, v, ease: e });
 const CURSOR = derived((): Key<Vec>[] => {
-  const RET = RET_();
+  const w = workedCenter(FOCUS, T.clickTrace);
   return [
-  at(0, { x: 900, y: 640 }),
-  at(T.cursorToCluster, { x: 900, y: 640 }),
-  at(T.clickCluster - 0.1, rowCenter(0)),
-  at(T.clickCluster + 0.5, rowCenter(0)),
-  at(T.clickCluster + 1.4, { x: 560, y: 600 }),
-  at(T.pullBack + 0.4, { x: 560, y: 600 }),
-  at(T.clickFixEvals - 0.1, L.fixBtn),
-  at(T.clickFixEvals + 0.3, L.fixBtn),
-  at(T.clickFixEvals + 1.2, { x: 760, y: 600 }),
-  // after return
-  at(T.irisOut, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 1.2, { x: 700, y: 640 }),
-  at(T.clickEvalLink - 0.1, RET.link),
-  at(T.clickEvalLink + 0.4, RET.link),
-  at(T.clickEvalLink + 1.4, { x: 980, y: 700 }),
+    at(0, { x: 900, y: 620 }),
+    at(T.cursorToRow, { x: 900, y: 620 }),
+    at(T.clickSession - 0.1, sessionRowCenter(0)),
+    at(T.clickSession + 0.3, sessionRowCenter(0)),
+    at(T.clickSession + 1.2, { x: 1180, y: 420 }),
+    // payoff: in from the lower right of the close-up, onto the worked row
+    at(T.clickZoom + 0.6, { x: w.x + 170, y: w.y + 80 }),
+    at(T.clickTrace - 0.1, w),
+    at(T.clickTrace + 0.3, w),
+    at(T.clickTrace + 1.2, { x: w.x + 260, y: w.y + 120 }),
   ];
 });
-const CLICKS = derived(() => [T.clickCluster, T.clickFixEvals, T.clickEvalLink]);
+const CLICKS = derived(() => [T.clickSession, T.clickTrace]);
 
 function cursorOpacity(t: number) {
-  if (t < T.irisIn) return win(t, 0.6, 0.3, T.clickFixEvals + 1.0, 0.4);
-  return win(t, T.clickEvalLink - 1.6, 0.3, T.clickEvalLink + 1.0, 0.4);
+  if (t < T.cut) return win(t, 0.6, 0.3, T.clickSession + 0.9, 0.4);
+  return win(t, T.clickZoom + 0.4, 0.3, T.clickTrace + 0.9, 0.4);
 }
 
 // ── Pieces ──────────────────────────────────────────────────────────────
@@ -101,12 +104,10 @@ function Backdrop() {
 /** The app in a window: the "screen recording". */
 function Screen({ t, band }: { t: number; band: number }) {
   const cam = fitCam(uiCamera(t), band);
-  const onEvals = t >= T.evalPageIn;
-  const panel = onEvals ? 1 - prog(t, T.evalPageIn - 0.05, 0.35, ease.inOut) : prog(t, T.panelIn, 0.45, ease.out);
   const cursor = trackVec(t, CURSOR());
-  const fade = 1 - prog(t, T.evalsOut + 0.2, 0.6);
+  const open = panelOpen(t);
   return (
-    <AbsoluteFill style={{ opacity: fade * prog(t, 0, 0.5) }}>
+    <AbsoluteFill style={{ opacity: prog(t, 0, 0.5) }}>
       <div
         style={{
           position: 'absolute',
@@ -118,9 +119,9 @@ function Screen({ t, band }: { t: number; band: number }) {
           transform: `translate(${960 - cam.x * cam.s}px, ${540 - cam.y * cam.s}px) scale(${cam.s})`,
         }}
       >
-        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: '#080808', boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
-          {onEvals ? <EvalPage t={t} /> : <ClusterPage t={t} push={panel} />}
-          <AgentPanel t={t} slide={panel} />
+        <div style={{ position: 'absolute', inset: 0, borderRadius: 10, overflow: 'hidden', fontFamily: INTER, background: C.bg, boxShadow: '0 0 0 1px #2c2c2c, 0 40px 120px rgba(0,0,0,.6)' }}>
+          {t >= T.sessionIn ? <SessionPage t={t} /> : <SessionsPage t={t} />}
+          {open > 0 && <TracePanel t={t} x={threadW(t)} w={PANEL_W} />}
           <Cursor t={t} x={cursor.x} y={cursor.y} opacity={cursorOpacity(t)} clicks={CLICKS()} />
         </div>
       </div>
@@ -128,16 +129,18 @@ function Screen({ t, band }: { t: number; band: number }) {
   );
 }
 
-/** The blank screen inside the spinner: the panel's background fades to the world's, then the world fades in on it. */
+/** The blank screen inside the icon: the page's background fades to the world's, then the world fades in on it. */
 function Blank({ t }: { t: number }) {
-  const o = prog(t, T.irisIn + 0.15, 0.2, ease.inOut); // once the ring has flown off screen
+  const o = prog(t, T.cut + 0.15, 0.2, ease.inOut); // once the bubble's outline has flown off screen
   return o > 0 ? <AbsoluteFill style={{ background: W.bg, opacity: o }} /> : null;
 }
 
 /**
- * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first "laminar.sh/evals" (General Sans 500,
+ * End cards, as in the Signals launch video: hard cuts on #1a1a1a, first the docs page for sessions (General Sans 500,
  * 52 px at 720p → 78 px here), then the Laminar logo (252.9 × 43.9 at 720p → ×1.5).
  */
+const END_URL = 'laminar.sh/docs/tracing/sessions';
+
 function EndCards({ t }: { t: number }) {
   const logo = t >= T.titleSub;
   return (
@@ -145,7 +148,7 @@ function EndCards({ t }: { t: number }) {
       {logo ? (
         <Img src={staticFile('conclusion-logo.svg')} style={{ display: 'block', width: 252.927 * 1.5, height: 43.907 * 1.5 }} />
       ) : (
-        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>laminar.sh/evals</span>
+        <span style={{ fontFamily: DISPLAY, fontWeight: 500, fontSize: 78, lineHeight: 'normal', letterSpacing: 0, color: '#fff' }}>{END_URL}</span>
       )}
     </AbsoluteFill>
   );
@@ -255,14 +258,15 @@ function OnScreenText({ t, band }: { t: number; band: number }) {
 }
 
 /** `rev` only forces a re-render when the editor retimes beats. */
-export function EvalLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
+export function SessionViewLaunch({ subtitles = true, variant = 'subtitles' }: { subtitles?: boolean; variant?: Variant; rev?: number }) {
   const frame = useCurrentFrame();
   const t = frame / FPS;
 
-  // The app until the spinner match-cut; after that the world carries through the PR and eval runs.
-  const showProduct = t < T.irisIn + 0.4;  // the zoom ends at irisIn + 0.35
-  const showWorld = t >= T.irisIn + 0.35 && t < T.titleIn + 0.2;
-  const worldIn = prog(t, T.irisIn + 0.35, 0.3, ease.out);
+  // The app until the zoom into the icon goes blank; the world until its turn card has grown into the app
+  // window (the same page at the same framing), then the app again.
+  const showProduct = t < T.cut + 0.4 || t >= T.uiReturn; // the zoom ends at cut + 0.35
+  const showWorld = t >= T.cut + 0.35 && t < T.uiReturn;
+  const worldIn = prog(t, T.cut + 0.35, 0.3, ease.out);
   // The text version keeps the bottom of the frame free while a line is up; every camera fits above it.
   const band = variant === 'text' ? BAND * bandAt(t) : 0;
 
@@ -270,7 +274,7 @@ export function EvalLaunch({ subtitles = true, variant = 'subtitles' }: { subtit
     <AbsoluteFill style={{ background: W.bg }}>
       <Backdrop />
       {showProduct && <Screen t={t} band={band} />}
-      {t >= T.irisIn + 0.15 && t < T.irisIn + 0.7 && <Blank t={t} />}
+      {t >= T.cut + 0.15 && t < T.cut + 0.7 && <Blank t={t} />}
       {showWorld && (
         <AbsoluteFill style={{ opacity: worldIn }}>
           <World t={t} band={band} />

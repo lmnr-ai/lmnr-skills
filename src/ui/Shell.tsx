@@ -1,9 +1,22 @@
+import { PanelLeft } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { INTER } from '../fonts';
 import { C, SCREEN } from './theme';
 
 /** The content card: breadcrumb header over the page. No sidebar, no browser chrome. */
-export function Shell({ crumbs, header, children, width = SCREEN.w }: { crumbs: string[]; header?: ReactNode; children: ReactNode; width?: number }) {
+export function Shell({
+  crumbs,
+  header,
+  children,
+  width = SCREEN.w,
+  headerStyle,
+}: {
+  crumbs: string[];
+  header?: ReactNode;
+  children: ReactNode;
+  width?: number;
+  headerStyle?: CSSProperties;
+}) {
   return (
     <div
       style={{
@@ -19,7 +32,11 @@ export function Shell({ crumbs, header, children, width = SCREEN.w }: { crumbs: 
         WebkitFontSmoothing: 'antialiased',
       }}
     >
-      <div style={{ position: 'absolute', left: 0, top: 0, right: 0, height: 48, display: 'flex', alignItems: 'center', padding: '0 16px 0 10px', fontWeight: 500, fontSize: 16 }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, right: 0, height: 48, display: 'flex', alignItems: 'center', padding: '0 16px 0 10px', fontWeight: 500, fontSize: 16, ...headerStyle }}>
+        {/* SidebarTrigger (size-7) */}
+        <span style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', color: C.fg, marginRight: 2 }}>
+          <PanelLeft size={16} />
+        </span>
         {crumbs.map((c, i) => (
           <span key={i} style={{ display: 'flex', alignItems: 'center' }}>
             {i > 0 && <span style={{ color: C.fg2, opacity: 0.4, padding: '0 2px' }}>/</span>}
