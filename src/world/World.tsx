@@ -72,7 +72,7 @@ const CAMERA = derived((): Key<Cam>[] => {
   const f = SCATTER[FOCUS];
   const tile = { x: f.x + TILE_W / 2, y: f.y + tileH(TURNS[FOCUS], 0) / 2, s: 2.0 };
   const all = { x: 0.5, y: 20.5, s: 1.3 }; // the grid of traces, then the session box: one framing for both
-  const pair = { x: (FOCUS_AT.x + CARD.x1) / 2, y: (CARD.y0 + CARD.y1) / 2, s: 1.4 };
+  const pair = { x: (FOCUS_AT.x + CARD.x1) / 2, y: (CARD.y0 + CARD.y1) / 2, s: 1.6 };
   return [
     { t: T.cut, v: tile },
     { t: T.tracesIn, v: tile },

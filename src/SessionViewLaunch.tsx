@@ -12,7 +12,8 @@ import { W } from './world/parts';
 import { World } from './world/World';
 
 // ── UI camera (screen coordinates of the 1440×900 app) ──────────────────
-const FULL = { x: 720, y: 450, s: 1.12 };
+// The whole app, edge to edge (1440 px at s 1.33): the table and the thread both read at this size.
+const FULL = { x: 720, y: 450, s: 1.33 };
 const ICON = derived(() => llmIconCenter(FOCUS, T.zoomIcon));
 
 const UI_CAMERA = derived((): Key<Cam>[] => {
@@ -26,8 +27,9 @@ const UI_CAMERA = derived((): Key<Cam>[] => {
   const click = { x: w.x + 40, y: w.y, s: 3.0 };
   // the opened trace's transcript, with the end of the chat still beside it
   const panel = { x: SCREEN.w - PANEL_W / 2 - 60, y: 300, s: 1.7 };
-  // the bottom of the thread, where the live turn arrives (clamped so the window fills the frame)
-  const live = { x: 640, y: 540, s: 1.5 };
+  // the bottom of the thread, where the live turn arrives: the thread column alone (x 0–960), its last turn
+  // above the text band
+  const live = { x: 480, y: 650, s: 2.0 };
   return [
     { t: 0, v: FULL },
     { t: T.frameTurn, v: FULL },

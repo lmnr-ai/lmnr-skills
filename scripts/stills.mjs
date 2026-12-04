@@ -14,7 +14,7 @@ fs.mkdirSync(dir, { recursive: true });
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
 const composition = await selectComposition({ serveUrl, id });
 for (const s of times) {
-  const output = path.join(dir, `t${s.padStart(5, '0')}.png`);
+  const output = path.join(dir, `t${Number(s).toFixed(2).padStart(6, '0')}.png`);
   await renderStill({ serveUrl, composition, frame: Math.round(Number(s) * 30), output, scale });
   console.log(output);
 }
