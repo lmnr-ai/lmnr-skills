@@ -36,8 +36,8 @@ const UI_CAMERA = derived((): Key<Cam>[] => [
   move(T.toValue + 1.1, CAM.value),
   hold(T.toEdit, CAM.value),
   move(T.toEdit + 0.75, CAM.menu),
-  hold(T.editorIn, CAM.menu),
-  move(T.editorIn + 1.0, CAM.editor),
+  hold(T.clickEdit + 0.1, CAM.menu),
+  move(T.editorIn + 0.9, CAM.editor),
 ]);
 
 // ── Cursor path ─────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ function Screen({ t, band }: { t: number; band: number }) {
  */
 const CTA_W = L.panelW - 16;
 function CtaCard({ t }: { t: number }) {
-  const S = 2.3;
+  const S = 2.7;
   const push = 1 + 0.035 * prog(t, T.ctaIn, T.titleIn - T.ctaIn, ease.inOut);
   const send = { x: CTA_W - 1 - 8 - 14, y: 72.75 - 1 - 8 - 14 };
   const cur = trackVec(t, [

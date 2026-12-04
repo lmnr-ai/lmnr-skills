@@ -49,8 +49,8 @@ export const SUBTITLES: Subtitle[] = [
   { start: 3.9, end: 6.1, text: 'Laminar Agent builds it' }, // T.stepsStart
   { start: 6.4, end: 8.5, text: 'chart by chart.' }, // T.chartsIn
   { start: 8.9, end: 11.0, text: 'Big numbers at a glance.' }, // T.toValue
-  { start: 12.4, end: 14.3, text: 'Every chart is SQL' }, // T.editorIn
-  { start: 14.5, end: 16.8, text: 'you can tweak.' }, // T.clickBar
+  { start: 12.8, end: 14.4, text: 'Every chart is SQL' }, // T.editorIn, once the camera is on the SQL
+  { start: 14.6, end: 16.8, text: 'you can tweak.' }, // T.clickBar
 ];
 
 // ── Tuned timings ───────────────────────────────────────────────────────
