@@ -17,16 +17,16 @@
 
 ## Install
 
-Detect the dependency manager and install `lmnr`:
+Detect the dependency manager and install `lmnr` with it. If the project has none yet, use uv:
 
 ```bash
-# Poetry        -> poetry add lmnr
-# uv (uv.lock)  -> uv add lmnr
-# requirements.txt -> add `lmnr`, then pip install -r requirements.txt
-# pip directly  -> pip install lmnr
+# uv (uv.lock, or a new project) -> uv add lmnr
+# Poetry                         -> poetry add lmnr
+# requirements.txt               -> add `lmnr`, then pip install -r requirements.txt
+# pip directly                   -> pip install lmnr
 ```
 
-Some integrations need an extra (e.g. `lmnr[<extra>]`). Don't guess which — the integration's docs page (next section) says what to install.
+`lmnr` has no extras: every integration ships in the base package. Install plain `lmnr`, never `lmnr[all]` or `lmnr[<extra>]` (those extras were removed and pip warns about them). If the project already pins one, replace it with `lmnr`. Integrations only need the instrumented library itself installed in the same environment.
 
 ## Find the integrations this codebase needs
 
@@ -38,7 +38,7 @@ Laminar's setup differs per LLM provider SDK, agent framework, and browser-autom
    - Browser / computer-use libraries (e.g. `browser-use`, `playwright`, `skyvern`)
    - Another tracing/observability SDK already in place (OpenTelemetry, Langfuse, etc.)
 2. **Match each one to an integration page.** Fetch the index at https://laminar.sh/docs/integrations.md (full docs index: https://laminar.sh/docs/llms.txt). Integration pages live at `https://laminar.sh/docs/integrations/<name>.md` — the `.md` form returns clean markdown.
-3. **Read every matching page and follow its Python setup** — install extras, initialization options, ordering constraints, and known caveats (e.g. double-tracing when a framework and its underlying provider SDK are both instrumented). Where a page and this file disagree, the page wins.
+3. **Read every matching page and follow its Python setup** — install steps, initialization options, ordering constraints, and known caveats (e.g. double-tracing when a framework and its underlying provider SDK are both instrumented). Where a page and this file disagree, the page wins.
 4. **Note gaps.** If a library in use has no integration page, instrument its calls manually (see [Custom LLM spans](#custom-llm-spans-and-cost-tracking)) rather than inventing an integration API. If an existing OpenTelemetry or other tracing setup is present, read https://laminar.sh/docs/tracing/otel.md before wiring anything, so each call is traced by only one pipeline.
 
 Integration pages cover integration-specific wiring only; the generic SDK APIs below apply everywhere.
